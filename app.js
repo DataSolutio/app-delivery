@@ -67,9 +67,10 @@
       { id: "mucarela", nome: "Muçarela", preco: 5, camada: true, arte: "farelo", cat: "queijos" },
       { id: "catupiry", nome: "Catupiry", preco: 6, molho: true, cat: "queijos" },
       { id: "cheddar", nome: "Cheddar", preco: 6, molho: true, cat: "queijos" },
-      { id: "parmesao", nome: "Parmesão", preco: 5, n: 16, tam: 0.11, cat: "queijos" },
-      { id: "provolone", nome: "Provolone", preco: 6, n: 12, tam: 0.14, cat: "queijos" },
-      { id: "gorgonzola", nome: "Gorgonzola", preco: 7, n: 10, tam: 0.14, cat: "queijos" },
+      /* camada: true = queijo espalhado em espiral por máscara, como a muçarela (ver QUEIJOS mais abaixo) */
+      { id: "parmesao", nome: "Parmesão", preco: 5, camada: true, cat: "queijos" },
+      { id: "provolone", nome: "Provolone", preco: 6, camada: true, cat: "queijos" },
+      { id: "gorgonzola", nome: "Gorgonzola", preco: 7, camada: true, cat: "queijos" },
       /* Carnes */
       { id: "calabresa", nome: "Calabresa", preco: 6, n: 10, tam: 0.16, cat: "carnes" },
       { id: "pepperoni", nome: "Pepperoni", preco: 7, n: 10, tam: 0.16, cat: "carnes" },
@@ -140,9 +141,11 @@
   }
   aplicarLista(PIZZA.ingredientes, "pizza.ingrediente", { preco: true });
   /* ---- Sabores prontos ----
+     Vêm do banco (tabela pizza_sabores, editada no painel da cozinha: Cardápio > Pizza · Sabores).
+     Estes 9 são o padrão da demonstração e de quem ainda não rodou o sabores.sql.
      ings = ingredientes que já vêm no sabor (id: porções) · opc = sugestões de acréscimo.
      Um sabor só aparece se TODOS os seus ingredientes estiverem no cardápio. */
-  const SABORES = [
+  const SABORES_PADRAO = [
     { id: "calabresa", nome: "Calabresa", ings: { mucarela: 1, calabresa: 1, cebola: 1, azeitona: 1, oregano: 1 }, opc: [] },
     { id: "portuguesa", nome: "Portuguesa", ings: { mucarela: 1, presunto: 1, ovo: 1, cebola: 1, azeitona: 1, oregano: 1, "oleo-oliva": 1 }, opc: ["ervilha", "milho", "palmito", "pimentao", "bacon"] },
     { id: "mucarela", nome: "Muçarela", ings: { mucarela: 1, oregano: 1 }, opc: [] },
@@ -152,7 +155,11 @@
     { id: "quatro-queijos", nome: "Quatro Queijos", ings: { mucarela: 1, catupiry: 1, provolone: 1, gorgonzola: 1 }, opc: ["parmesao", "cheddar"] },
     { id: "pepperoni", nome: "Pepperoni", ings: { mucarela: 1, pepperoni: 1 }, opc: ["azeitona", "tomateseco", "oregano"] },
     { id: "bacon", nome: "Bacon", ings: { mucarela: 1, bacon: 1 }, opc: ["azeitona", "tomateseco", "oregano"] },
-  ].filter(sb => Object.keys(sb.ings).every(id => PIZZA.ingredientes.some(i => i.id === id)));
+  ];
+  const SABORES = (Array.isArray(window.PEDEAI_SABORES)
+    ? window.PEDEAI_SABORES.map(r => ({ id: String(r.id), nome: r.nome, ings: r.ings || {}, opc: Array.isArray(r.opc) ? r.opc.slice() : [] }))
+    : SABORES_PADRAO
+  ).filter(sb => Object.keys(sb.ings).length > 0 && Object.keys(sb.ings).every(id => PIZZA.ingredientes.some(i => i.id === id)));
   SABORES.forEach(sb => { sb.opc = sb.opc.filter(id => PIZZA.ingredientes.some(i => i.id === id)); });
 
   /* ---- Borda recheada ----
@@ -807,6 +814,153 @@
     raf: 0,
     farelo: 0,
   };
+  /* ================================================================
+     QUEIJOS: muçarela, parmesão, provolone e gorgonzola usam o MESMO efeito
+     · cada queijo tem camadas (1ª e 2ª porção) com textura revelada por uma máscara pintada em espiral;
+     · muçarela: queijo.webp / queijo-extra.webp (arquivos prontos);
+     · os outros: a textura "crua" é montada pelo código com os farelos t-farelo-<queijo>-N;
+     · ao assar, aparece a imagem derretida de cada queijo (t-<queijo>-derretido.webp);
+     · com 2 ou mais queijos na mesma fatia, cada um fica com as suas "manchas" de tiras (mistura, não camadas).
+     tamTex = tamanho de cada montinho de farelo ao montar a textura (fração da largura): menor = grão mais fino.
+     ================================================================ */
+  const QUEIJOS = {
+    mucarela: { farelo: "farelo" },
+    parmesao: { farelo: "farelo-parmesao", derretido: "t-parmesao-derretido.webp", tamTex: 0.14 },
+    provolone: { farelo: "farelo-provolone", derretido: "t-provolone-derretido.webp", tamTex: 0.22 },
+    gorgonzola: { farelo: "farelo-gorgonzola", derretido: "t-gorgonzola-derretido.webp", tamTex: 0.20 },
+  };
+  const QUEIJOS_ORDEM = ["mucarela", "parmesao", "provolone", "gorgonzola"];
+  queijo.camadas[0].queijo = "mucarela"; queijo.camadas[0].porcao = 0;
+  queijo.camadas[1].queijo = "mucarela"; queijo.camadas[1].porcao = 1;
+  queijo.farelos = {}; queijo.particoes = {}; queijo.rho = null;
+  (function () {
+    let ultimo = queijo.camadas[1].telaD;
+    QUEIJOS_ORDEM.slice(1).forEach(id => {
+      const cfg = QUEIJOS[id], derretida = new Image(), minhas = [];
+      for (let p = 0; p < 2; p++) {
+        const tela = document.createElement("canvas"), telaD = document.createElement("canvas");
+        tela.className = "pizza__queijo"; telaD.className = "pizza__queijo pizza__queijo--derretido";
+        ultimo.insertAdjacentElement("afterend", tela); tela.insertAdjacentElement("afterend", telaD); ultimo = telaD;
+        const c = { img: null, tela: tela, telaD: telaD, mascara: document.createElement("canvas"), sujo: false, queijo: id, porcao: p, derretido: derretida };
+        queijo.camadas.push(c); minhas.push(c);
+      }
+      derretida.onload = () => minhas.forEach(c => desenharQueijo(c, true));
+      derretida.src = IMG_PIZZA + cfg.derretido;
+      /* farelos: servem para montar a textura crua e para cair enquanto o pincel passa */
+      const lista = []; let falta = 3;
+      const fim = () => { if (--falta === 0 && lista.length) gerarTexturas(id, lista); };
+      for (let k = 0; k < 3; k++) {
+        const img = new Image();
+        img.onload = () => { lista.push(img); fim(); };
+        img.onerror = fim;
+        img.src = IMG_PIZZA + "t-" + cfg.farelo + "-" + k + ".webp";
+      }
+    });
+  })();
+  /* textura crua: um "disco" de queijo montado com montinhos de farelo sobrepostos (1ª porção; a 2ª é mais grossa) */
+  function gerarTexturas(id, imgs) {
+    const S = 768, R = S * 0.47;
+    [1, 1.18].forEach((fator, p) => {
+      const c = document.createElement("canvas"); c.width = c.height = S;
+      const x = c.getContext("2d"), tam = S * QUEIJOS[id].tamTex * fator;
+      const N = Math.ceil((Math.PI * R * R) / (tam * tam * 0.55) * 2.4);
+      for (let j = 0; j < N; j++) {
+        const a = Math.random() * TAU, r = R * Math.sqrt(Math.random()), sz = tam * (0.85 + Math.random() * 0.3);
+        x.save(); x.translate(S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r); x.rotate(Math.random() * TAU);
+        x.shadowColor = "rgba(40,25,5,.3)"; x.shadowBlur = sz * 0.05; x.shadowOffsetY = sz * 0.02;
+        x.drawImage(imgs[(Math.random() * imgs.length) | 0], -sz / 2, -sz / 2, sz, sz);
+        x.restore();
+      }
+      const camada = queijo.camadas.find(l => l.queijo === id && l.porcao === p);
+      if (camada) { camada.img = c; desenharQueijo(camada, true); }
+    });
+  }
+
+  /* ---- mistura: cada queijo mostra só as suas "manchas de tiras" quando há mais de um na fatia ---- */
+  function pesosSetor(i) {
+    const p = estado.setores[i] ? estado.setores[i].porcoes : {}, w = {};
+    let tot = 0, nC = 0;
+    QUEIJOS_ORDEM.forEach(id => { const q = p[id] || 0; if (q > 0) { w[id] = q; tot += q; nC++; } });
+    return { w: w, tot: tot, nC: nC };
+  }
+  /* fatia do "sorteio" (0 a 1) que pertence a este queijo, proporcional às porções; null = queijo sozinho */
+  function faixaDe(i, id) {
+    const p = pesosSetor(i);
+    if (p.nC < 2 || !p.w[id]) return null;
+    let lo = 0;
+    for (const q of QUEIJOS_ORDEM) {
+      if (!p.w[q]) continue;
+      const hi = lo + p.w[q] / p.tot;
+      if (q === id) return [lo, hi];
+      lo = hi;
+    }
+    return null;
+  }
+  /* mapa de sorteio: células alongadas em direções aleatórias (parecem tiras), cada uma com um valor de 0 a 1 */
+  function construirRho() {
+    const G = 192, S = 200, la = 0.10, lb = 0.045, seeds = [];
+    for (let j = 0; j < S; j++) { const a = Math.random() * Math.PI; seeds.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, c: Math.cos(a), s: Math.sin(a), rho: Math.random() }); }
+    const dados = new Uint8Array(G * G);
+    for (let py = 0; py < G; py++) for (let px = 0; px < G; px++) {
+      const x = (px + 0.5) / G * 2 - 1, y = (py + 0.5) / G * 2 - 1;
+      let melhor = 1e9, r = 0;
+      for (let j = 0; j < S; j++) {
+        const sd = seeds[j], dx = x - sd.x, dy = y - sd.y, u = (dx * sd.c + dy * sd.s) / la, v = (-dx * sd.s + dy * sd.c) / lb, d = u * u + v * v;
+        if (d < melhor) { melhor = d; r = sd.rho; }
+      }
+      dados[py * G + px] = Math.min(255, Math.floor(r * 256));
+    }
+    queijo.rho = { G: G, dados: dados };
+  }
+  function particaoCanvas(lo, hi) {
+    if (!queijo.rho) construirRho();
+    const key = lo.toFixed(3) + "-" + hi.toFixed(3);
+    if (queijo.particoes[key]) return queijo.particoes[key];
+    const G = queijo.rho.G, dados = queijo.rho.dados, c = document.createElement("canvas");
+    c.width = c.height = G;
+    const x = c.getContext("2d"), im = x.createImageData(G, G), a = lo * 256, b = hi >= 0.999 ? 257 : hi * 256;
+    for (let i = 0; i < G * G; i++) im.data[i * 4 + 3] = (dados[i] >= a && dados[i] < b) ? 255 : 0;
+    x.putImageData(im, 0, 0);
+    queijo.particoes[key] = c;
+    return c;
+  }
+  function aplicarParticao(x, t, c) {
+    const n = estado.setores.length, m = t / 2;
+    for (let i = 0; i < n; i++) {
+      const f = faixaDe(i, c.queijo);
+      if (!f) continue;
+      x.save();
+      if (n > 1) { const g = geomSetor(i, n); x.beginPath(); x.moveTo(m, m); x.arc(m, m, m * 1.1, g.a0, g.a1); x.closePath(); x.clip(); }
+      x.globalCompositeOperation = "destination-in";
+      x.drawImage(particaoCanvas(f[0], f[1]), 0, 0, t, t);
+      x.restore();
+    }
+  }
+  const camadaIdx = (id, porcao) => queijo.camadas.findIndex(c => c.queijo === id && c.porcao === porcao);
+  /* a quantidade de queijos mudou: redesenha todas as camadas com a nova divisão */
+  function atualizarMistura() {
+    if (!queijo.tam) return;
+    queijo.camadas.forEach(c => desenharQueijo(c, true));
+  }
+  /* tira UM queijo (da pizza toda ou só da fatia ativa), sem mexer nos outros */
+  function limparQueijoDe(id, setor, animar) {
+    const t = queijo.tam;
+    if (!t) return;
+    const camadas = queijo.camadas.filter(c => c.queijo === id);
+    const limpar = () => {
+      camadas.forEach(c => {
+        const x = c.mascara.getContext("2d");
+        x.save();
+        if (estado.k > 1) { const g = geomSetor(setor, estado.k), m = t / 2; x.beginPath(); x.moveTo(m, m); x.arc(m, m, m * 0.95, g.a0, g.a1); x.closePath(); x.clip(); }
+        x.clearRect(0, 0, t, t);
+        x.restore();
+      });
+      atualizarMistura();
+    };
+    if (!animar || calmo || estado.k > 1) return limpar();
+    const anims = camadas.map(c => c.tela.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: "ease-in", fill: "forwards" }));
+    anims[0].onfinish = () => { limpar(); anims.forEach(a => a.cancel()); };
+  }
   function medirQueijo() {
     const t = Math.round(pizzaEl.offsetWidth * Math.min(2, devicePixelRatio || 1));
     if (!t || t === queijo.tam) return;
@@ -826,17 +980,18 @@
     if (!ja) { c.sujo = true; if (!queijo.raf) queijo.raf = requestAnimationFrame(() => { queijo.raf = 0; queijo.camadas.forEach(k => k.sujo && desenharQueijo(k, true)); }); return; }
     c.sujo = false;
     const m = t / 2;
-    [[c.tela, c.img], [c.telaD, queijo.derretido]].forEach(([tela, img]) => {
+    [[c.tela, c.img], [c.telaD, c.derretido || queijo.derretido]].forEach(([tela, img]) => {
       const x = tela.getContext("2d");
       x.save();
       x.clearRect(0, 0, t, t);
-      if (img.complete && img.naturalWidth) {
+      if (img && (img.nodeName === "CANVAS" || (img.complete && img.naturalWidth))) {
         x.drawImage(img, 0, 0, t, t);
         x.globalCompositeOperation = "destination-in";
         x.drawImage(c.mascara, 0, 0);
         const g = x.createRadialGradient(m, m, 0.68 * m, m, m, 0.8 * m);
         g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
         x.fillStyle = g; x.fillRect(0, 0, t, t);
+        aplicarParticao(x, t, c);
       }
       x.restore();
     });
@@ -864,14 +1019,14 @@
     x.restore();
     desenharQueijo(c, false);
   }
-  function farelos(x, y) {
+  function farelos(x, y, nome) {
     const agora = performance.now();
     if (agora - queijo.farelo < 45) return;
     queijo.farelo = agora;
     for (let k = 0; k < 2; k++) {
       const f = document.createElement("img");
       f.className = "farelo"; f.alt = "";
-      f.src = `${IMG_PIZZA}t-farelo-${(Math.random() * 3) | 0}.webp`;
+      f.src = `${IMG_PIZZA}t-${nome || "farelo"}-${(Math.random() * 3) | 0}.webp`;
       document.body.appendChild(f);
       const dx = (Math.random() - 0.5) * 26, r = 360 * Math.random();
       f.animate([
@@ -882,6 +1037,7 @@
   }
   function espiral(camada, instantaneo, cunha) {
     medirQueijo();
+    const nomeF = QUEIJOS[queijo.camadas[camada].queijo].farelo;
     const passo = (k) => { const s = k / 72, a = s * Math.PI * 6.4, r = 0.08 + 0.64 * s; return [Math.cos(a) * r, Math.sin(a) * r]; };
     if (instantaneo || calmo) { for (let k = 0; k < 72; k++) { const [u, v] = passo(k); pincelar(u, v, camada, 1.1, cunha); } return; }
     const t0 = performance.now(), g = roda();
@@ -892,7 +1048,7 @@
       for (let k = feito; k < ate; k++) {
         const [u, v] = passo(k);
         pincelar(u, v, camada, 1.1, cunha);
-        if (k % 3 === 0 && dentroDaCunha(u, v, cunha)) farelos(g.cx + u * g.R, g.cy + v * g.R - 20);
+        if (k % 3 === 0 && dentroDaCunha(u, v, cunha)) farelos(g.cx + u * g.R, g.cy + v * g.R - 20, nomeF);
       }
       feito = ate;
       if (e < 1) requestAnimationFrame(quadro);
@@ -1251,7 +1407,7 @@
     marcar(item, n + 1);
     precificar("pizza", total("pizza") - antesTotal);
     dizer(toques === 1 ? "Toque de novo para porção dupla" : n === 1 && item.camada ? "Queijo extra" : "");
-    if (item.camada) { espiral(n, false, geomAtiva()); return; }
+    if (item.camada) { atualizarMistura(); espiral(camadaIdx(item.id, n), false, geomAtiva()); return; }
     if (item.fio) { azeitar(item, n, geomAtiva()); return; }
     if (item.molho) { bisnagar(item, n, geomAtiva()); return; }
     const de = centroChip(item);
@@ -1268,7 +1424,7 @@
     precificar("pizza", total("pizza") - antes);
     vibrar(16);
     if (item.molho) { limparMolhoSetor(item, estado.setorAtivo); dizer(estado.pecas.length ? "" : "Toque num ingrediente para adicionar"); return; }
-    if (item.camada) { limparQueijoSetor(estado.setorAtivo); dizer(estado.pecas.length ? "" : "Toque num ingrediente para adicionar"); return; }
+    if (item.camada) { limparQueijoDe(item.id, estado.setorAtivo, true); dizer(estado.pecas.length ? "" : "Toque num ingrediente para adicionar"); return; }
     const alvo = centroChip(item);
     const g = roda(), s = escalaGiro();
     const sai = estado.pecas.filter(p => p.item === item && p.setor === estado.setorAtivo);
@@ -3106,9 +3262,10 @@
     if (!demos || !nav) return;
 
     /* Ordem deve bater exatamente com a ordem no HTML e nos botões */
-    var IDS = ["slidePizza", "slideMassa", "slideLanche"];
-    var tabs = Array.prototype.slice.call(nav.querySelectorAll(".carrossel-tab"));
-    var dots = dotsEl ? Array.prototype.slice.call(dotsEl.querySelectorAll(".carrossel-dot")) : [];
+    var TODOS = ["slidePizza", "slideMassa", "slideLanche"];
+    var IDS = TODOS.filter(function (id) { var e = document.getElementById(id); return e && e.style.display !== "none"; });   /* só as categorias que o restaurante vende */
+    var tabs = Array.prototype.slice.call(nav.querySelectorAll(".carrossel-tab")).filter(function (t) { return IDS.indexOf(t.dataset.alvo) >= 0; });
+    var dots = dotsEl ? Array.prototype.slice.call(dotsEl.querySelectorAll(".carrossel-dot")).filter(function (d, i) { return IDS.indexOf(TODOS[i]) >= 0; }) : [];
 
     var idxAtivo = 0;
     var scrollando = false; /* flag para evitar loop scroll ↔ ativar */
@@ -3128,8 +3285,8 @@
       });
 
       /* Re-mede elementos que dependem do tamanho visível */
-      if (idx === 0) { try { medirQueijo(); } catch (e) { } }
-      if (idx === 2) { try { medir(); empilhar(); } catch (e) { } }
+      if (IDS[idx] === "slidePizza") { try { medirQueijo(); } catch (e) { } }
+      if (IDS[idx] === "slideLanche") { try { medir(); empilhar(); } catch (e) { } }
     }
 
     /* ---- Scroll programático para o slide de índice i ---- */
@@ -3197,7 +3354,8 @@
     const trocoBox = $("#modalTrocoBox");
     const campo = { nome: $("#modalNome"), tel: $("#modalTelefone"), rua: $("#modalRua"), numero: $("#modalNumero"), bairro: $("#modalBairro"), cep: $("#modalCep"), comp: $("#modalComplemento"), troco: $("#modalTroco") };
 
-    let appAtual = null, subtotalAtual = 0, taxaEntrega = 0, formaPagamentoAtual = "dinheiro";
+    const pagamentoPadrao = window.PEDEAI_PAGAMENTO_PADRAO || "dinheiro";
+    let appAtual = null, subtotalAtual = 0, taxaEntrega = 0, formaPagamentoAtual = pagamentoPadrao;
     let enviando = false, chaveIdem = "";
 
     $("#modalTaxaLabel").textContent = "+ " + reais(CFG.taxaEntrega);
@@ -3214,21 +3372,28 @@
 
     /* Dados públicos do restaurante (nome, aberto, taxa). Melhor esforço: quem decide é o servidor. */
     async function carregarRestaurante() {
-      if (!sbCliente || CFG.modo !== "producao") return;
-      try {
-        const { data } = await sbCliente.from("restaurantes_publicos")
-          .select("nome, aberto, taxa_entrega").eq("slug", CFG.restaurante).maybeSingle();
-        if (!data) return;
-        const faixa = $("#restFaixa");
-        faixa.textContent = data.aberto ? data.nome : data.nome + " · fechado no momento";
-        faixa.classList.toggle("rest__faixa--fechado", !data.aberto);
-        faixa.hidden = false;
-        document.title = data.nome + " · Faça seu pedido";
-        if (data.taxa_entrega != null) {
-          CFG.taxaEntrega = Number(data.taxa_entrega);
-          $("#modalTaxaLabel").textContent = "+ " + reais(CFG.taxaEntrega);
-        }
-      } catch (e) { }
+      if (CFG.modo !== "producao") return;
+      let data = window.PEDEAI_RESTAURANTE || null;
+      if (!data && sbCliente) {
+        try { const r = await sbCliente.from("restaurantes_publicos").select("*").eq("slug", CFG.restaurante).maybeSingle(); data = r.data; } catch (e) { }
+      }
+      if (!data) return;
+      const faixa = $("#restFaixa");
+      let fechado = false, texto = data.nome;
+      if (data.configurado === false) { fechado = true; texto += " · ainda em configuração, volte em breve"; }
+      else {
+        const st = window.pedeaiHorario ? window.pedeaiHorario(data) : { fechado: data.aberto === false, texto: data.aberto === false ? "fechado no momento" : "" };
+        fechado = st.fechado;
+        if (st.texto) texto += " · " + st.texto;
+      }
+      faixa.textContent = texto;
+      faixa.classList.toggle("rest__faixa--fechado", fechado);
+      faixa.hidden = false;
+      document.title = data.nome + " · Faça seu pedido";
+      if (data.taxa_entrega != null) {
+        CFG.taxaEntrega = Number(data.taxa_entrega);
+        $("#modalTaxaLabel").textContent = "+ " + reais(CFG.taxaEntrega);
+      }
     }
     carregarRestaurante();
 
@@ -3389,6 +3554,8 @@
     const somaMapa = (mapa, lista) => Object.entries(mapa || {}).reduce((s, par) => s + par[1] * ((lista.find(i => i.id === par[0]) || {}).preco || 0), 0);
     function itemValido(it) {
       if (!it || typeof it !== "object") return false;
+      const catsRest = window.PEDEAI_RESTAURANTE && window.PEDEAI_RESTAURANTE.categorias;
+      if (Array.isArray(catsRest) && catsRest.length && !catsRest.includes({ pizza: "pizza", lanche: "hamburguer", massa: "massa" }[it.tipo])) return false;   /* categoria que o restaurante não vende */
       if (it.tipo === "pizza") {
         if (!Object.prototype.hasOwnProperty.call(PIZZA.tamanhos, it.tamanho)) return false;
         if (it.borda != null && !(Array.isArray(it.borda) && it.borda.length <= bordaMax(it.tamanho) && it.borda.every(id => BORDAS.some(b => b.id === id)))) return false;
@@ -3569,9 +3736,10 @@
 
     function resetarOpcoes() {
       radiosEntrega.forEach(r => { r.checked = r.value === "retirada"; r.disabled = false; });
-      radiosPagamento.forEach(r => { r.checked = r.value === "dinheiro"; });
-      qrPix.hidden = true; endereco.hidden = true; trocoBox.hidden = false;
-      taxaEntrega = 0; formaPagamentoAtual = "dinheiro";
+      radiosPagamento.forEach(r => { r.checked = r.value === pagamentoPadrao; });
+      qrPix.hidden = pagamentoPadrao !== "pix"; endereco.hidden = true; trocoBox.hidden = pagamentoPadrao !== "dinheiro";
+      taxaEntrega = 0; formaPagamentoAtual = pagamentoPadrao;
+      if (pagamentoPadrao === "pix") gerarQRCode();
       $("#modalDinheiroSub").textContent = "Na retirada";
       campo.troco.value = "";
     }
@@ -3628,7 +3796,7 @@
         const borda = i < 7 || i > cols - 8 || j < 7 || j > cols - 8;
         if (borda ? Math.random() > 0.7 : Math.random() > 0.5) x.fillRect(i * modulo, j * modulo, modulo, modulo);
       }
-      x.fillStyle = "#6A2CD8"; x.fillRect(tam / 2 - modulo / 2, tam / 2 - modulo / 2, modulo, modulo);
+      x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--uva").trim() || "#6A2CD8"; x.fillRect(tam / 2 - modulo / 2, tam / 2 - modulo / 2, modulo, modulo);
     }
 
     /* Validação: devolve a lista de campos inválidos */

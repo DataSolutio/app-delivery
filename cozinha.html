@@ -23,6 +23,9 @@
     </form>
   </main>
 
+  <!-- Primeiro acesso do dono: assistente de configuração -->
+  <main id="assistente" class="assistente" aria-label="Primeiro acesso" hidden></main>
+
   <!-- Painel -->
   <div id="painel" hidden>
     <header class="topo">
@@ -30,6 +33,7 @@
       <nav class="abas" aria-label="Seções do painel">
         <button id="abaPedidos" class="aba aba--ativa" type="button" data-aba="pedidos" aria-pressed="true">Pedidos</button>
         <button id="abaCardapio" class="aba" type="button" data-aba="cardapio" aria-pressed="false">Cardápio</button>
+        <button id="abaConfig" class="aba" type="button" data-aba="config" aria-pressed="false">Configurações</button>
       </nav>
       <div class="topo__acoes">
         <label class="sw sw--topo" title="Abre ou fecha o recebimento de novos pedidos">
@@ -55,15 +59,15 @@
       </aside>
       <div class="cardapio__main">
         <div class="cardapio__barra">
-          <label class="item__campo">Taxa de entrega (R$)
-            <input id="lojaTaxa" type="number" min="0" max="999" step="0.5" inputmode="decimal"></label>
-          <span id="lojaMsg" class="item__msg" role="status"></span>
           <button id="dicaBtn" class="dica" type="button" aria-expanded="false" aria-controls="cardapioDica" aria-label="Como funciona">ⓘ</button>
         </div>
         <p id="cardapioDica" class="cardapio__dica" hidden>As mudanças valem na hora para novos pedidos. Quem já está com a página aberta vê os valores novos ao recarregar. Itens fora do ar somem do app do cliente.</p>
         <div id="cardapioLista"></div>
       </div>
     </section>
+
+    <!-- Configurações: dados, categorias, horário, pagamento, taxa de entrega, logo e cores -->
+    <section id="config" class="config" aria-label="Configurações" hidden></section>
   </div>
 
   <!-- Área de impressão (cupom 80 mm) -->
