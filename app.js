@@ -1641,13 +1641,18 @@
 
   /* Escolher um sabor: esvazia a fatia ativa e joga os ingredientes dele, um a um, com as animações de sempre */
   function aplicarSabor(sb) {
-    if (estado.forno === "assando" || estado.ocupado) return;
-    const meu = ++saborSeq, i = estado.setorAtivo, st = estado.setores[i];
+    /* não bloqueia com estado.ocupado: dá para trocar de sabor no meio da animação */
+    if (estado.forno === "assando") return;
+    const i = estado.setorAtivo, st = estado.setores[i];
     const reset = temIng(st) || !!estado.forno;
     if (reset) {
       if (estado.k === 1 || estado.forno) limparPizzaMantendoBorda(); else limparSetor(i);
       if (estado.setorAtivo !== i) usarSetor(i);
     }
+    /* o número é gerado DEPOIS da limpeza, porque montarOutra() também avança saborSeq.
+       Ele cancela os ingredientes ainda pendentes do sabor anterior. */
+    const meu = ++saborSeq;
+    estado.ocupado = false;
     if (!sb) { st.sabor = null; renderSetoresUI(); atualizarPizzaUI(); return; }
     st.sabor = sb.id;
     estado.ocupado = true;

@@ -3138,5 +3138,13 @@ button {
 @media (prefers-reduced-motion: reduce) { .pizza__borda { transition: none; } }
 
 /* ---- Marca do restaurante: logo e nome no topo ---- */
-.marca__logo { height: 34px; width: auto; max-width: 140px; border-radius: 8px; object-fit: contain; }
+.marca__logo { flex: 0 0 auto; height: 88px; width: auto; max-width: min(300px, 55vw); border-radius: 12px; object-fit: contain; }
+.marca:has(.marca__logo) { min-width: 0; gap: 12px; }
+.nav:has(.marca__logo) { border-radius: 28px; gap: 12px; }
+@media (max-width: 640px) {
+  /* no celular a logo ganha uma linha própria, centralizada */
+  .nav .marca:has(.marca__logo) { flex: 1 1 100%; flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+  .marca__logo { height: 104px; max-width: 80vw; }
+  .marca:has(.marca__logo) .marca__nome { max-width: 80vw; }
+}
 .marca__nome { font-weight: 800; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
