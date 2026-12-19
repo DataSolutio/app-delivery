@@ -8,7 +8,7 @@
   function vibrar(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } }
 
   function dizer(txt, acao, rotulo, app = "pizza") {
-    const d = { pizza: $("#dica-pizza"), lanche: $("#dica-lanche"), massa: $("#dica-massa") }[app];
+    const d = { pizza: $("#dica-pizza"), lanche: $("#dica-lanche"), massa: $("#dica-massa"), xis: $("#dica-xis") }[app];
     if (!d) return;
     const k = txt + (acao ? "|" + rotulo : "");
     if (d.dataset.k === k) return;
@@ -180,6 +180,39 @@
   { const p = precoDe("lanche.base", "base"); if (p != null) LANCHE.base = p; }
   aplicarLista(LANCHE.camadas, "lanche.ingrediente", { preco: true, max: true });
   aplicarLista(PAES, "lanche.pao", { preco: true });
+  const IMG_XIS = "imagens/Xis/";
+  const XIS = {
+    base: 21.9,
+    camadas: [
+      { id: "pao-base", img: "x-pao-base", h: 0.4625, sobe: 0.27, afunda: 0, fixo: true },
+      { id: "carne", nome: "Carne", img: "x-carne", h: 0.3044, preco: 10, max: 3, sobe: 0.17, afunda: 0.06, ferramenta: "espatula" },
+      { id: "frango", nome: "Frango", img: "x-frango", h: 0.3286, preco: 9, max: 2, sobe: 0.15, afunda: 0.07, ferramenta: "espatula" },
+      { id: "coracao", nome: "Coração", img: "x-coracao", h: 0.1625, preco: 9, max: 1, sobe: 0.05, afunda: 0.09, ferramenta: "mao" },
+      { id: "calabresa", nome: "Calabresa", img: "x-calabresa", h: 0.15, preco: 6, max: 1, sobe: 0.05, afunda: 0.09, ferramenta: "mao" },
+      { id: "bacon-cubos", nome: "Bacon em cubos", img: "x-bacon-cubos", h: 0.1437, preco: 6, max: 1, sobe: 0.05, afunda: 0.08, ferramenta: "mao" },
+      { id: "frango-cubos", nome: "Frango em cubos", img: "x-frango-cubos", h: 0.1375, preco: 9, max: 1, sobe: 0.05, afunda: 0.08, ferramenta: "mao" },
+      { id: "presunto", nome: "Presunto", img: "x-presunto", h: 0.4203, preco: 4, max: 2, sobe: 0.04, afunda: 0.3, ferramenta: "mao" },
+      { id: "queijo", nome: "Queijo", img: "x-queijo", h: 0.3628, preco: 4, max: 3, sobe: 0.035, afunda: 0.28, ferramenta: "mao" },
+      { id: "prato", nome: "Prato", img: "x-prato", h: 0.5016, preco: 4, max: 2, sobe: 0.04, afunda: 0.38, ferramenta: "mao" },
+      { id: "bacon", nome: "Bacon", img: "x-bacon", h: 0.2098, preco: 6, max: 2, sobe: 0.06, afunda: 0.12, ferramenta: "mao" },
+      { id: "ovo", nome: "Ovo", img: "x-ovo", h: 0.3297, preco: 3, max: 2, sobe: 0.06, afunda: 0.2, ferramenta: "espatula" },
+      { id: "cebola-roxa", nome: "Cebola roxa", img: "x-cebola-roxa", h: 0.2145, preco: 2, max: 1, sobe: 0.06, afunda: 0.14, ferramenta: "mao" },
+      { id: "alface", nome: "Alface", img: "x-alface", h: 0.2744, preco: 2, max: 2, sobe: 0.08, afunda: 0.17, ferramenta: "mao" },
+      { id: "tomate-pic", nome: "Tomate picado", img: "x-tomate", h: 0.0938, preco: 3, max: 1, sobe: 0.04, afunda: 0.05, ferramenta: "mao" },
+      { id: "milho", nome: "Milho", img: "x-milho", h: 0.0688, preco: 2, max: 1, sobe: 0.03, afunda: 0.04, ferramenta: "mao" },
+      { id: "ervilha", nome: "Ervilha", img: "x-ervilha", h: 0.0688, preco: 2, max: 1, sobe: 0.03, afunda: 0.04, ferramenta: "mao" },
+      { id: "caramelizada", nome: "Caramelizada", img: "x-caramelizada", h: 0.3186, preco: 4, max: 1, sobe: 0.06, afunda: 0.2, ferramenta: "espatula" },
+      { id: "aneis", nome: "Onion rings", img: "x-aneis", h: 0.3218, preco: 5, max: 1, sobe: 0.09, afunda: 0.17, ferramenta: "espatula" },
+      { id: "molho", nome: "Molho da casa", img: "x-molho", h: 0.3533, preco: 3, max: 1, sobe: 0.035, afunda: 0.3, ferramenta: "bisnaga", molho: true },
+      { id: "barbecue", nome: "Barbecue", img: "x-barbecue", h: 0.3475, preco: 3, max: 1, sobe: 0.035, afunda: 0.3, ferramenta: "bisnaga", molho: true },
+      { id: "mostarda", nome: "Mostarda mel", img: "x-mostarda", h: 0.3821, preco: 3, max: 1, sobe: 0.035, afunda: 0.32, ferramenta: "bisnaga", molho: true },
+      { id: "maionese", nome: "Maionese verde", img: "x-maionese", h: 0.3522, preco: 3, max: 1, sobe: 0.035, afunda: 0.3, ferramenta: "bisnaga", molho: true },
+      { id: "ketchup", nome: "Ketchup", img: "x-ketchup", h: 0.3491, preco: 3, max: 1, sobe: 0.035, afunda: 0.3, ferramenta: "bisnaga", molho: true },
+      { id: "pao-topo", img: "x-pao-topo", h: 0.5219, sobe: 0, afunda: 0.16, fixo: true },
+    ],
+  };
+  { const p = precoDe("xis.base", "base"); if (p != null) XIS.base = p; }
+  aplicarLista(XIS.camadas, "xis.ingrediente", { preco: true, max: true });
   const FERRAMENTAS = {
     "espatula": { ax: 0.3032, ay: 0.6009, h: 0.3435, k: 1.572 },
     "mao": { ax: 0.2189, ay: 0.9662, h: 1.0442, k: 0.85 },
@@ -187,7 +220,7 @@
   };
   const estado = {
     tam: "G", porcoes: Object.fromEntries(PIZZA.ingredientes.map(i => [i.id, 0])),
-    pecas: [], lanche: new Map(), pao: "brioche", chapa: null, forno: null, pedido: 127,
+    pecas: [], lanche: new Map(), xis: new Map(), prensa: null, pao: "brioche", chapa: null, forno: null, pedido: 127,
     massaMolho: "bolonhesa", massaRecipiente: "pote", massaPorcoes: {},
   };
   if (!PAES.some(p => p.id === estado.pao) && PAES.length) estado.pao = PAES[0].id; /* pão padrão indisponível */
@@ -201,7 +234,7 @@
   const dicas = { pizza: $("#dica-pizza"), lanche: $("#dica-lanche"), massa: $("#dica-massa") };
   const dicaT = {};
   const UI = {};
-  ["pizza", "lanche", "massa"].forEach(k => {
+  ["pizza", "lanche", "massa", "xis"].forEach(k => {
     UI[k] = {
       pedir: $("#pedir-" + k), preco: $("#preco-" + k), texto: $("#pedirTexto-" + k), barra: $("#barra-" + k),
       comanda: $("#comanda-" + k), num: $("#comandaNum-" + k), itens: $("#comandaItens-" + k),
@@ -211,6 +244,7 @@
   function total(app) {
     /* Vários sabores: cobra-se o tamanho + o sabor mais caro (a mesma regra vale no servidor) */
     if (app === "pizza") return PIZZA.tamanhos[estado.tam].preco + Math.max(...estado.setores.map(st => PIZZA.ingredientes.reduce((s, i) => s + (st.porcoes[i.id] || 0) * i.preco, 0))) + precoBordaIds(bordaIds());
+    if (app === "xis") return XIS.base + XIS.camadas.filter(c => !c.fixo).reduce((s, c) => s + (estado.xis.get(c.id) || 0) * c.preco, 0);
     if (app === "massa") return MASSA.base + MASSA.ingredientes.reduce((s, i) => s + (estado.massaPorcoes[i.id] || 0) * i.preco, 0) + FINALIZACOES.reduce((s, i) => s + (estado.massaPorcoes[i.id] || 0) * i.preco, 0);
     return LANCHE.base + PAES.find(p => p.id === estado.pao).preco + LANCHE.camadas.filter(c => !c.fixo).reduce((s, c) => s + (estado.lanche.get(c.id) || 0) * c.preco, 0);
   }
@@ -263,6 +297,10 @@
       if (molhoNome) linha += " ao " + molhoNome.toLowerCase();
       if (it.length) linha += ": " + it.join(", ");
       return linha;
+    }
+    if (app === "xis") {
+      const ix = XIS.camadas.filter(c => !c.fixo && estado.xis.get(c.id)).map(c => c.nome.toLowerCase() + (estado.xis.get(c.id) > 1 ? " ×" + estado.xis.get(c.id) : ""));
+      return `Xis prensado: ${ix.length ? ix.join(", ") : "só o pão"}`;
     }
     const it = LANCHE.camadas.filter(c => !c.fixo && estado.lanche.get(c.id)).map(c => c.nome.toLowerCase() + (estado.lanche.get(c.id) > 1 ? " ×" + estado.lanche.get(c.id) : ""));
     return `Lanche no ${PAES.find(p => p.id === estado.pao).nome.toLowerCase()}: ${it.length ? it.join(", ") : "só o pão"}`;
@@ -793,6 +831,326 @@
     precificar("lanche");
     dizer("Escolha o pão e toque para empilhar", null, null, "lanche");
   }
+
+  /* ================= XIS: montagem + finalização na prensa (clone do Hamburger) ================= */
+  const xis = $("#xis"), pilhaX = $("#pilhaX"), ingXis = $("#ingXis"), prensaX = $("#prensaX");
+  let camadaElX = {}, entregasX = Promise.resolve();
+  const naPilhaX = new Map();
+  const totalCamadasX = () => [...estado.xis.values()].reduce((s, n) => s + n, 0);
+  const XORDEM = ["alface", "tomate-pic", "presunto", "carne", "frango", "coracao", "calabresa", "bacon-cubos", "frango-cubos", "queijo", "prato", "bacon", "ovo", "cebola-roxa", "milho", "ervilha", "caramelizada", "aneis"];
+  function sequenciaX(mapa = naPilhaX) {
+    const por = id => XIS.camadas.find(c => c.id === id);
+    const copias = ids => ids.flatMap(id => Array.from({ length: mapa.get(id) || 0 }, (_, i) => ({ c: por(id), k: `${id}#${i}` })));
+    return [{ c: por("pao-base"), k: "pao-base" }, ...copias(XIS.camadas.filter(c => c.molho).map(c => c.id)), ...copias(XORDEM), { c: por("pao-topo"), k: "pao-topo" }];
+  }
+  function medirX(mapa = naPilhaX) {
+    const largura = xis.clientWidth || 270, H = xis.clientHeight || 262;
+    let topo = 0, alturaMax = 0;
+    const pos = sequenciaX(mapa).map(({ c, k }) => {
+      const base = Math.max(0, topo - c.afunda * largura);
+      alturaMax = Math.max(alturaMax, base + c.h * largura);
+      topo = base + c.afunda * largura + c.sobe * largura;
+      return { c, k, base };
+    });
+    const esc = Math.min(1, (H * 0.96) / alturaMax);
+    return { pos, esc, folga: Math.max(0, (H - alturaMax * esc) / 2) / esc, largura, H };
+  }
+  function entregar1X(item) {
+    if ((naPilhaX.get(item.id) || 0) >= (estado.xis.get(item.id) || 0)) return Promise.resolve();
+    if (calmo || !document.body.contains(item.chip)) {
+      naPilhaX.set(item.id, (naPilhaX.get(item.id) || 0) + 1);
+      empilharX();
+      return Promise.resolve();
+    }
+    return item.molho ? bisnagarX(item) : levarX(item);
+  }
+
+  function levarX(item) {
+    return new Promise(pronto => {
+      const f = FERR[item.ferramenta];
+      const futuro = new Map(naPilhaX);
+      futuro.set(item.id, (futuro.get(item.id) || 0) + 1);
+      const { esc } = medirX(futuro);
+      const L = xis.getBoundingClientRect();
+      const wFim = L.width * esc, hFim = wFim * item.h;
+      const w0 = 46, r = $(".well", item.chip).getBoundingClientRect();
+      const ini = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const fim = { x: L.left + L.width / 2, y: L.top - hFim / 2 };
+      const ctl = { x: (ini.x + fim.x) / 2, y: Math.min(ini.y, fim.y) - 120 };
+      const pega = imgFixa(`${IMG_XIS}${item.img}.webp`, "carregado");
+      const ferr = imgFixa(f.src, "ferramenta ferramenta--" + item.ferramenta);
+      if (item.ferramenta === "bisnaga") {
+        ferr.onerror = () => { ferr.src = `${IMG_XIS}ferr-bisnaga.webp`; };
+      }
+      const t0 = performance.now(), D = 560;
+      const quadro = () => {
+        const t = Math.min(1, (performance.now() - t0) / D), e = suave(t);
+        const x = curva(ini.x, ctl.x, fim.x, e), y = curva(ini.y, ctl.y, fim.y, e);
+        const w = w0 + (wFim - w0) * e, h = w * item.h;
+        pega.style.width = w + "px";
+        pega.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) rotate(${(1 - e) * -10}deg)`;
+        if (item.ferramenta === "espatula") porFerramenta(ferr, f, x, y + h / 2, w * f.k, (1 - e) * -8);
+        else porFerramenta(ferr, f, x + w * 0.18, y - h * 0.32, w * f.k, (1 - e) * 10);
+        if (t < 1) return requestAnimationFrame(quadro);
+        pega.remove();
+        naPilhaX.set(item.id, (naPilhaX.get(item.id) || 0) + 1);
+        empilharX(null, { trazido: true });
+        vibrar(8);
+        const sai = item.ferramenta === "espatula"
+          ? [{ transform: ferr.style.transform, opacity: 1 }, { transform: ferr.style.transform + " rotate(16deg)", opacity: 1, offset: 0.35 }, { transform: ferr.style.transform + " translate(90px, -110px) rotate(16deg)", opacity: 0 }]
+          : [{ transform: ferr.style.transform, opacity: 1 }, { transform: ferr.style.transform + " translate(0, -30px)", opacity: 1, offset: 0.4 }, { transform: ferr.style.transform + " translate(70px, -120px)", opacity: 0 }];
+        ferr.animate(sai, { duration: 420, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" }).onfinish = () => ferr.remove();
+        setTimeout(pronto, 160);
+      };
+      requestAnimationFrame(quadro);
+    });
+  }
+
+  function bisnagarX(item) {
+    return new Promise(pronto => {
+      const f = FERR.bisnaga;
+      const r = $(".well", item.chip).getBoundingClientRect();
+      const L = xis.getBoundingClientRect();
+      const larg = Math.min(150, L.width * 0.5);
+      const ini = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const ferr = imgFixa(f.src, "ferramenta ferramenta--bisnaga");
+      ferr.onerror = () => { ferr.src = `${IMG_XIS}ferr-bisnaga.webp`; };
+      const alvo = { x: L.left + L.width * 0.18, y: L.top + L.height * 0.2 };
+      const ctl = { x: (ini.x + alvo.x) / 2, y: Math.min(ini.y, alvo.y) - 100 };
+      const t0 = performance.now(), D = 480;
+      const ir = () => {
+        const t = Math.min(1, (performance.now() - t0) / D), e = suave(t);
+        porFerramenta(ferr, f, curva(ini.x, ctl.x, alvo.x, e), curva(ini.y, ctl.y, alvo.y, e), larg * (0.4 + 0.6 * e), (1 - e) * 30);
+        if (t < 1) return requestAnimationFrame(ir);
+        naPilhaX.set(item.id, 1);
+        const el = empilharX(null, { molho: item.id });
+        if (!el) { ferr.remove(); return pronto(); }
+        const R = el.getBoundingClientRect();
+        const x0 = R.left + R.width * 0.08, x1 = R.right - R.width * 0.08, yy = R.top + R.height * 0.18;
+        const t1 = performance.now(), D2 = 820;
+        const passa = () => {
+          const k = Math.min(1, (performance.now() - t1) / D2);
+          const x = alvo.x + (x0 - alvo.x) * Math.min(1, k * 5);
+          const xx = k < 0.2 ? x : x0 + (x1 - x0) * ((k - 0.2) / 0.8);
+          const yk = k < 0.2 ? alvo.y + (yy - alvo.y) * (k / 0.2) : yy;
+          porFerramenta(ferr, f, xx, yk, larg, Math.sin(k * 30) * 2);
+          if (k > 0.2 && Math.random() < 0.15) vibrar(3);
+          if (k < 1) return requestAnimationFrame(passa);
+          ferr.animate([{ transform: ferr.style.transform, opacity: 1 }, { transform: ferr.style.transform + " translate(80px, -110px) rotate(-20deg)", opacity: 0 }], { duration: 360, easing: "ease-in", fill: "forwards" }).onfinish = () => ferr.remove();
+          pronto();
+        };
+        requestAnimationFrame(passa);
+      };
+      requestAnimationFrame(ir);
+    });
+  }
+
+  function empilharX(saiu, op = {}) {
+    const { pos, esc, folga, H } = medirX();
+    pilhaX.style.transform = `scale(${esc.toFixed(3)})`;
+    const chaves = new Set(pos.map(s => s.k));
+    Object.keys(camadaElX).forEach(k => {
+      if (chaves.has(k)) return;
+      const el = camadaElX[k];
+      delete camadaElX[k];
+      if (calmo || !saiu || !k.startsWith(saiu.id + "#")) el.remove();
+      else voltar(el, saiu.botao);
+    });
+    const primeira = !pilhaX.childElementCount;
+    let queda = 0, novaEl = null;
+    const TAMPA = op.molho ? 90 : 34;
+    pos.forEach(({ c, k, base }, z) => {
+      let el = camadaElX[k];
+      const novoBottom = folga + base;
+      const nova = !el;
+      if (nova) {
+        el = document.createElement("img");
+        el.src = `${IMG_XIS}${c.img}.webp`;
+        el.alt = "";
+        el.className = "camada";
+        camadaElX[k] = el;
+        pilhaX.appendChild(el);
+        novaEl = el;
+      }
+      if (!nova && !el.src.endsWith(`${c.img}.webp`)) el.src = `${IMG_XIS}${c.img}.webp`;
+      const antigo = nova ? null : parseFloat(el.style.bottom);
+      el.style.zIndex = String(z + 1);
+      el.style.bottom = novoBottom + "px";
+      if (calmo || primeira) return;
+      if (nova && op.molho) {
+        queda = 980;
+        el.animate([
+          { clipPath: "inset(0 100% 0 0)" },
+          { clipPath: "inset(0 94% 0 0)", offset: 0.2 },
+          { clipPath: "inset(0 6% 0 0)", offset: 0.96 },
+          { clipPath: "inset(0 0% 0 0)" }
+        ], { duration: 840, easing: "linear", fill: "backwards" });
+      } else if (nova) {
+        const altura = Math.max(80, H / esc - novoBottom);
+        queda = Math.min(380, Math.max(240, 1000 * Math.sqrt((2 * altura) / 3400)));
+        el.style.zIndex = "50";
+        const de0 = op.trazido ? 1 : 0;
+        el.animate([
+          { transform: `translateY(${-altura}px) rotate(${op.trazido ? 0 : -6}deg)`, opacity: de0, easing: "cubic-bezier(.55,0,1,.45)" },
+          { transform: `translateY(${-altura * 0.82}px) rotate(${op.trazido ? 2 : -4}deg)`, opacity: 1, offset: 0.18, easing: "cubic-bezier(.55,0,1,.45)" },
+          { transform: "translateY(0) rotate(0) scale(1, 1)", offset: 0.7, easing: "ease-out" },
+          { transform: "translateY(0) scale(1.04, .88)", offset: 0.82 },
+          { transform: "translateY(0) scale(1, 1)" },
+        ], { duration: queda / 0.7, fill: "backwards" }).finished.catch(() => { }).then(() => { el.style.zIndex = String(z + 1); });
+        setTimeout(() => {
+          vibrar(10);
+          pilhaX.animate([{ transform: `scale(${esc})` }, { transform: `scale(${esc * 1.02}, ${esc * 0.97})` }, { transform: `scale(${esc})` }], { duration: 240, easing: "ease-out" });
+          migalhasX(el);
+        }, queda);
+        Object.values(camadaElX).forEach(o => {
+          if (o !== el && Number(o.style.zIndex) < z + 1) o.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(.95)", offset: 0.5 }, { transform: "scaleY(1)" }], { duration: 220, delay: queda - 20 });
+        });
+      } else if (queda) {
+        const d = antigo - novoBottom;
+        const tot = queda / 0.7 + 260;
+        el.animate([
+          { transform: `translateY(${-d}px)` },
+          { transform: `translateY(${-TAMPA}px)`, offset: 0.28 * (300 / tot) + 0.02, easing: "ease-in-out" },
+          { transform: `translateY(${-TAMPA}px)`, offset: queda / tot, easing: "cubic-bezier(.55,0,1,.45)" },
+          { transform: "translateY(0)", offset: (queda + 170) / tot, easing: "ease-out" },
+          { transform: "translateY(-4px)", offset: (queda + 220) / tot, easing: "ease-in" },
+          { transform: "translateY(0)" },
+        ], { duration: tot });
+        setTimeout(() => vibrar(8), queda + 170);
+      } else if (Math.abs(antigo - novoBottom) > 0.5) {
+        const d = antigo - novoBottom;
+        if (d > 0) {
+          el.animate([
+            { transform: `translateY(${-d}px)`, easing: "cubic-bezier(.55,0,1,.45)" },
+            { transform: "translateY(0)", offset: 0.68, easing: "ease-out" },
+            { transform: `translateY(${-Math.min(8, d * 0.12)}px)`, offset: 0.84, easing: "ease-in" },
+            { transform: "translateY(0)" },
+          ], { duration: 420 });
+          setTimeout(() => vibrar(8), 290);
+        } else {
+          el.animate([{ transform: `translateY(${-d}px)` }, { transform: "translateY(0)" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+        }
+      }
+    });
+    return novaEl;
+  }
+
+  function migalhasX(el) {
+    if (calmo) return;
+    const r = el.getBoundingClientRect(), base = xis.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const m = document.createElement("i");
+      m.className = "migalha";
+      const lado = i % 2 ? 1 : -1;
+      m.style.left = (r.left - base.left + r.width * (lado > 0 ? 0.85 : 0.15)) + "px";
+      m.style.top = (r.top - base.top + r.height * 0.5) + "px";
+      xis.appendChild(m);
+      const dx = lado * (14 + Math.random() * 26), dy = -(10 + Math.random() * 22);
+      m.animate([
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        { transform: `translate(${dx * 0.6}px, ${dy}px) scale(.9)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${dx}px, ${-dy * 0.6}px) scale(.5)`, opacity: 0 },
+      ], { duration: 520 + Math.random() * 200, easing: "cubic-bezier(.3,.6,.5,1)" }).onfinish = () => m.remove();
+    }
+  }
+
+  XIS.camadas.filter(c => !c.fixo).forEach(c => {
+    c.mini = IMG_XIS + c.img + ".webp";
+    chip(c, $("#ingXis"), item => {
+      const n = estado.xis.get(item.id) || 0;
+      if (n >= item.max) {
+        tremer(item);
+        dizer(item.max > 1 ? tx("{nome} vai até {max}x", { nome: item.nome, max: item.max }) : "Já está no Xis", null, null, "xis");
+        return;
+      }
+      if (totalCamadasX() >= MAX_CAMADAS) {
+        tremer(item);
+        dizer("Esse já não cabe na boca", null, null, "xis");
+        return;
+      }
+      estado.xis.set(item.id, n + 1);
+      marcar(item, n + 1);
+      precificar("xis", item.preco);
+      soltarPedido("xis");
+      vibrar(6);
+      dizer(item.molho ? item.nome : n === 0 ? "" : `${item.nome} ×${n + 1}`, null, null, "xis");
+      entregasX = entregasX.then(() => entregar1X(item));
+    }, item => {
+      const n = estado.xis.get(item.id) || 0;
+      if (!n) return item.chip.animate([{ transform: "rotate(0)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(6deg)" }, { transform: "rotate(0)" }], { duration: 300 });
+      estado.xis.delete(item.id);
+      naPilhaX.delete(item.id);
+      marcar(item, 0);
+      empilharX({ id: item.id, botao: item.chip });
+      precificar("xis", -item.preco * n);
+      soltarPedido("xis");
+      vibrar(16);
+    }, "xis");
+    marcar(c, estado.xis.get(c.id) || 0);
+  });
+
+  /* ---- Prensa: o Xis vai para a chapa, a tampa desce, prensa, abre, e ele sai achatado e tostado ---- */
+  const FECHADA = { dx: -0.225, dy: -0.34, k: 0.24 };   /* onde fica a grelha de baixo, em fração da largura do palco */
+  async function prensar() {
+    const ui = UI.xis, app = $("#appXis");
+    if (estado.prensa === "prensando") return;
+    if (!estado.prensa && estado.xis.size === 0) {
+      ui.pedir.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 300 });
+      dizer("Coloque um ingrediente primeiro", null, null, "xis"); vibrar([8, 30, 8]); return;
+    }
+    if (estado.prensa === "pronto") { ui.pedir.animate([{ transform: "scale(1)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 260 }); return entregar("xis"); }
+    estado.prensa = "prensando"; app.classList.add("chapando"); ui.comanda.hidden = true; ui.texto.textContent = "Na prensa";
+    await entregasX;                                  /* espera o último ingrediente cair */
+    const W = xis.clientWidth, ab = $(".xp-aberta", prensaX), fe = $(".xp-fechada", prensaX);
+    const esc = parseFloat((pilhaX.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]);
+    const move = `translate(${FECHADA.dx * W}px, ${FECHADA.dy * W}px)`, s1 = esc * FECHADA.k;
+    const ESPERA = ms => new Promise(r => setTimeout(r, calmo ? Math.min(ms, 60) : ms));
+    const anima = (el, f, d) => calmo ? null : el.animate(f, { duration: d, easing: "ease-in-out", fill: "forwards" });
+    prensaX.hidden = false; fe.style.opacity = 0; ab.style.opacity = 1;
+    anima(prensaX, [{ opacity: 0 }, { opacity: 1 }], 300);
+    pilhaX.style.transformOrigin = "50% 100%";
+    estado.animX = anima(pilhaX, [{ transform: `scale(${esc})` }, { transform: `${move} scale(${s1})` }], 800);
+    if (calmo) pilhaX.style.transform = `${move} scale(${s1})`;
+    dizer("Levando para a prensa…", null, null, "xis");
+    await ESPERA(1000);
+    pilhaX.style.opacity = 0; ab.style.opacity = 0; fe.style.opacity = 1;     /* tampa desce e esconde o Xis */
+    vibrar([12, 40, 12]);
+    ui.barra.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: calmo ? 60 : 2400, easing: "linear", fill: "forwards" });
+    dizer("Prensando…", null, null, "xis");
+    for (let i = 0; i < 10 && !calmo; i++) setTimeout(() => {
+      const v = document.createElement("i"); v.className = "vapor";
+      const t = 18 + Math.random() * 22; v.style.width = v.style.height = t + "px";
+      v.style.left = 20 + Math.random() * 30 + "%"; v.style.top = "34%";
+      xis.appendChild(v);
+      v.animate([{ transform: "translate(-50%,0) scale(.4)", opacity: 0 }, { opacity: .55, offset: .25 }, { transform: `translate(calc(-50% + ${(Math.random() - .5) * 30}px), -80px) scale(1.3)`, opacity: 0 }], { duration: 1300, easing: "ease-out" }).onfinish = () => v.remove();
+    }, i * 220);
+    await ESPERA(2400);
+    fe.style.opacity = 0; ab.style.opacity = 1;                                 /* tampa sobe */
+    pilhaX.style.opacity = 1; pilhaX.classList.add("prensado");
+    if (estado.animX) estado.animX.cancel();
+    estado.animX = anima(pilhaX, [{ transform: `${move} scale(${s1})` }, { transform: `${move} scale(${s1 * 1.06}, ${s1 * 0.6})` }], 450);
+    if (calmo) pilhaX.style.transform = `${move} scale(${s1 * 1.06}, ${s1 * 0.6})`;
+    ui.barra.getAnimations().forEach(a => a.cancel());
+    await ESPERA(500);
+    estado.prensa = "pronto"; app.classList.remove("chapando"); app.classList.add("pronto");
+    vibrar([10, 40, 10]);
+    entregar("xis");
+    dizer("Saiu da prensa.", montarOutroX, "Montar outro", "xis");
+  }
+  function montarOutroX() {
+    estado.prensa = null;
+    if (estado.animX) { estado.animX.cancel(); estado.animX = null; }
+    $("#appXis").classList.remove("pronto", "chapando");
+    prensaX.hidden = true; pilhaX.classList.remove("prensado");
+    pilhaX.style.opacity = ""; pilhaX.style.transform = ""; pilhaX.style.transformOrigin = "";
+    estado.xis = new Map(); naPilhaX.clear(); camadaElX = {}; pilhaX.innerHTML = "";
+    XIS.camadas.filter(c => !c.fixo).forEach(c => marcar(c, 0));
+    empilharX(); UI.xis.comanda.hidden = true; soltarPedido("xis"); precificar("xis");
+    dizer("Toque nos ingredientes para empilhar", null, null, "xis");
+  }
+  UI.xis.pedir.addEventListener("click", prensar);
+  precificar("xis");
+  dizer("Toque nos ingredientes para empilhar", null, null, "xis");
   /* ---- Pizza: geometria ---- */
   const escalaGiro = () => PIZZA.tamanhos[estado.tam].escala;
   function roda() {
@@ -3267,7 +3625,7 @@
     if (!demos || !nav) return;
 
     /* Ordem deve bater exatamente com a ordem no HTML e nos botões */
-    var TODOS = ["slidePizza", "slideMassa", "slideLanche"];
+    var TODOS = ["slidePizza", "slideMassa", "slideLanche", "slideXis"];
     var IDS = TODOS.filter(function (id) { var e = document.getElementById(id); return e && e.style.display !== "none"; });   /* só as categorias que o restaurante vende */
     var tabs = Array.prototype.slice.call(nav.querySelectorAll(".carrossel-tab")).filter(function (t) { return IDS.indexOf(t.dataset.alvo) >= 0; });
     var dots = dotsEl ? Array.prototype.slice.call(dotsEl.querySelectorAll(".carrossel-dot")).filter(function (d, i) { return IDS.indexOf(TODOS[i]) >= 0; }) : [];
@@ -3292,6 +3650,7 @@
       /* Re-mede elementos que dependem do tamanho visível */
       if (IDS[idx] === "slidePizza") { try { medirQueijo(); } catch (e) { } }
       if (IDS[idx] === "slideLanche") { try { medir(); empilhar(); } catch (e) { } }
+      if (IDS[idx] === "slideXis") { try { medirX(); empilharX(); } catch (e) { } }
     }
 
     /* ---- Scroll programático para o slide de índice i ---- */
@@ -3560,7 +3919,7 @@
     function itemValido(it) {
       if (!it || typeof it !== "object") return false;
       const catsRest = window.PEDEAI_RESTAURANTE && window.PEDEAI_RESTAURANTE.categorias;
-      if (Array.isArray(catsRest) && catsRest.length && !catsRest.includes({ pizza: "pizza", lanche: "hamburguer", massa: "massa" }[it.tipo])) return false;   /* categoria que o restaurante não vende */
+      if (Array.isArray(catsRest) && catsRest.length && !catsRest.includes({ pizza: "pizza", lanche: "hamburguer", massa: "massa", xis: "xis" }[it.tipo])) return false;   /* categoria que o restaurante não vende */
       if (it.tipo === "pizza") {
         if (!Object.prototype.hasOwnProperty.call(PIZZA.tamanhos, it.tamanho)) return false;
         if (it.borda != null && !(Array.isArray(it.borda) && it.borda.length <= bordaMax(it.tamanho) && it.borda.every(id => BORDAS.some(b => b.id === id)))) return false;
@@ -3568,6 +3927,7 @@
           && it.setores.every(sx => mapaOk(sx && sx.ingredientes, PIZZA.ingredientes, MAX_PORCOES));
         return mapaOk(it.ingredientes, PIZZA.ingredientes, MAX_PORCOES);
       }
+      if (it.tipo === "xis") return mapaOk(it.camadas, XIS.camadas.filter(c => !c.fixo), 2);
       if (it.tipo === "lanche") return PAES.some(p => p.id === it.pao) && mapaOk(it.camadas, LANCHE.camadas.filter(c => !c.fixo), 2);
       if (it.tipo === "massa") return MOLHOS_MASSA.some(m => m.id === it.molho) && TIPOS_MASSA.some(t => t.id === it.tipo_massa)
         && mapaOk(it.ingredientes, MASSA.ingredientes, 2) && mapaOk(it.finalizacoes, FINALIZACOES, 2);
@@ -3577,6 +3937,7 @@
       if (it.tipo === "pizza") return PIZZA.tamanhos[it.tamanho].preco + (Array.isArray(it.setores)
         ? Math.max(...it.setores.map(sx => somaMapa(sx.ingredientes, PIZZA.ingredientes)))
         : somaMapa(it.ingredientes, PIZZA.ingredientes)) + precoBordaIds(it.borda);
+      if (it.tipo === "xis") return XIS.base + somaMapa(it.camadas, XIS.camadas);
       if (it.tipo === "lanche") return LANCHE.base + PAES.find(p => p.id === it.pao).preco + somaMapa(it.camadas, LANCHE.camadas);
       return MASSA.base + somaMapa(it.ingredientes, MASSA.ingredientes) + somaMapa(it.finalizacoes, FINALIZACOES);
     }
@@ -3839,6 +4200,7 @@
         ingredientes: so(MASSA.ingredientes, id => estado.massaPorcoes[id]),
         finalizacoes: so(FINALIZACOES, id => estado.massaPorcoes[id])
       };
+      if (app === "xis") return { tipo: "xis", camadas: so(XIS.camadas.filter(c => !c.fixo), id => estado.xis.get(id)) };
       return { tipo: "lanche", pao: estado.pao, camadas: so(LANCHE.camadas.filter(c => !c.fixo), id => estado.lanche.get(id)) };
     }
 

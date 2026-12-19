@@ -160,11 +160,12 @@
   const ROTULOS = [
     ["pizza.tamanho", "Pizza · Tamanhos"], ["pizza.ingrediente", "Pizza · Ingredientes"], ["pizza.borda", "Pizza · Borda"],
     ["lanche.base", "Hambúrguer · Base"], ["lanche.pao", "Hambúrguer · Pães"], ["lanche.ingrediente", "Hambúrguer · Ingredientes"],
+    ["xis.base", "Xis · Base"], ["xis.ingrediente", "Xis · Ingredientes"],
     ["massa.base", "Massas · Base"], ["massa.molho", "Massas · Molhos"], ["massa.tipo", "Massas · Tipos de massa"],
     ["massa.ingrediente", "Massas · Ingredientes"], ["massa.finalizacao", "Massas · Finalizações"]
   ];
   const SEM_PRECO = ["massa.molho", "massa.tipo"];   /* pizza.borda tem preço: editável na aba Cardápio */                 /* o servidor não cobra por estes */
-  const COM_MAX = ["lanche.ingrediente", "massa.ingrediente", "pizza.tamanho"];     /* o app do cliente respeita o limite só nestes */
+  const COM_MAX = ["lanche.ingrediente", "xis.ingrediente", "massa.ingrediente", "pizza.tamanho"];     /* o app do cliente respeita o limite só nestes */
   let itensMenu = [], cardapioCarregado = false, catAtual = "todas", lojaAberta = true;
   const fechados = new Set();          /* produtos recolhidos na barra lateral */
   const resumos = new Map();           /* grupo → função que reescreve o "14 itens · 2 fora do ar" */
@@ -634,16 +635,17 @@
   const CATEGORIAS = [
     ["pizza", "🍕", "Pizzaria", "Pizzas por tamanho e sabor, com borda recheada"],
     ["hamburguer", "🍔", "Hamburgueria", "Lanches montados camada por camada"],
-    ["massa", "🍝", "Massas", "Massas montadas em 4 etapas"]
+    ["massa", "🍝", "Massas", "Massas montadas em 4 etapas"],
+    ["xis", "🥪", "Xis", "Xis montado camada por camada e prensado"]
   ];
-  const EM_BREVE = [["🥪", "Xis"], ["🍟", "Porções"]];
+  const EM_BREVE = [["🍟", "Porções"]];
   const PAGAMENTOS = [["dinheiro", "Dinheiro"], ["pix", "Pix"], ["cartao", "Cartão de crédito"]];
   const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const PALETAS = [
     ["Uva e lima", "#6A2CD8", "#C8F04A"], ["Tomate", "#C62828", "#FFC83D"], ["Brasa", "#D84315", "#FFD54F"], ["Floresta", "#1B7F4B", "#F2E14B"],
     ["Oceano", "#1565C0", "#FFB74D"], ["Café", "#6D4C41", "#F6C177"], ["Grafite", "#37474F", "#FF8A65"], ["Rosa", "#C2185B", "#FFE082"]
   ];
-  const CAT_DO_GRUPO = { pizza: "pizza", lanche: "hamburguer", massa: "massa" };
+  const CAT_DO_GRUPO = { pizza: "pizza", lanche: "hamburguer", massa: "massa", xis: "xis" };
   const categoriasRest = () => (rest && rest.categorias && rest.categorias.length ? rest.categorias : ["pizza", "hamburguer", "massa"]);
   const grupoLiberado = grupo => { const c = CAT_DO_GRUPO[String(grupo).split(".")[0]]; return !c || categoriasRest().includes(c); };
 

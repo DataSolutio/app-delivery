@@ -59,6 +59,10 @@
         <span class="carrossel-tab__icone">🍔</span>
         <span>Hamburger</span>
       </button>
+      <button class="carrossel-tab" data-alvo="slideXis" role="tab" aria-selected="false" aria-controls="slideXis">
+        <span class="carrossel-tab__icone">🥪</span>
+        <span>Xis</span>
+      </button>
     </div>
 
     <div class="demos demos--carrossel" id="demos">
@@ -250,10 +254,47 @@
           </aside>
         </div>
       </div>
+
+      <!-- XIS -->
+      <div class="palco palco--xis" id="slideXis">
+        <div class="palco__cab"><span class="palco__tipo">Xis</span><span class="palco__dica">cada toque empilha
+            uma camada</span></div>
+        <div class="app" id="appXis">
+          <div class="app__topo">
+            <div>
+              <div class="app__casa">Xisteria Demo</div>
+              <div class="app__mesa">Mesa 7</div>
+            </div>
+          </div>
+          <div class="vista">
+            <div class="app__cab">
+              <h2 class="app__titulo">Monte seu Xis</h2>
+            </div>
+            <div class="lanche" id="xis">
+              <div class="lanche__pilha" id="pilhaX"></div>
+              <div class="xis__prensa" id="prensaX" hidden><img class="xp-aberta" src="imagens/Xis/t-prensa-aberta.webp" alt=""><img class="xp-fechada" src="imagens/Xis/t-prensa-fechada.webp" alt=""></div>
+            </div>
+            <p class="app__dica" id="dica-xis" aria-live="polite"></p>
+            <div class="ingredientes" id="ingXis" style="margin-top:10px"></div>
+          </div>
+          <div class="app__rodape">
+            <button class="pedir" id="pedir-xis" type="button"><span class="pedir__barra"
+                id="barra-xis"></span><span id="pedirTexto-xis">Adicionar ao pedido</span><span
+                class="pedir__preco" id="preco-xis">R$ 0,00</span></button>
+          </div>
+          <aside class="comanda" id="comanda-xis" hidden>
+            <div class="comanda__cab"><span>Cozinha</span><span>agora</span></div>
+            <div class="comanda__num" id="comandaNum-xis"></div>
+            <div class="comanda__itens" id="comandaItens-xis"></div>
+            <div class="comanda__pago">✓ Pedido enviado</div>
+          </aside>
+        </div>
+      </div>
     </div>
     <!-- Pontinhos indicadores do carrossel -->
     <div class="carrossel-dots" id="carrosselDots" aria-hidden="true">
       <span class="carrossel-dot carrossel-dot--active"></span>
+      <span class="carrossel-dot"></span>
       <span class="carrossel-dot"></span>
       <span class="carrossel-dot"></span>
     </div>
