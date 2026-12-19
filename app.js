@@ -1101,12 +1101,13 @@
     if (estado.prensa === "pronto") { ui.pedir.animate([{ transform: "scale(1)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 260 }); return entregar("xis"); }
     estado.prensa = "prensando"; app.classList.add("chapando"); ui.comanda.hidden = true; ui.texto.textContent = "Na prensa";
     await entregasX;                                  /* espera o último ingrediente cair */
-    const W = xis.clientWidth, ab = $(".xp-aberta", prensaX), fe = $(".xp-fechada", prensaX);
+    prensaX.hidden = false;
+    const W = prensaX.clientWidth || xis.clientWidth, X = xis.clientWidth, ab = $(".xp-aberta", prensaX), fe = $(".xp-fechada", prensaX);
     const esc = parseFloat((pilhaX.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]);
-    const move = `translate(${FECHADA.dx * W}px, ${FECHADA.dy * W}px)`, s1 = esc * FECHADA.k;
+    const move = `translate(${FECHADA.dx * W}px, ${FECHADA.dy * W}px)`, s1 = esc * FECHADA.k * W / X;
     const ESPERA = ms => new Promise(r => setTimeout(r, calmo ? Math.min(ms, 60) : ms));
     const anima = (el, f, d) => calmo ? null : el.animate(f, { duration: d, easing: "ease-in-out", fill: "forwards" });
-    prensaX.hidden = false; fe.style.opacity = 0; ab.style.opacity = 1;
+    fe.style.opacity = 0; ab.style.opacity = 1;
     anima(prensaX, [{ opacity: 0 }, { opacity: 1 }], 300);
     pilhaX.style.transformOrigin = "50% 100%";
     estado.animX = anima(pilhaX, [{ transform: `scale(${esc})` }, { transform: `${move} scale(${s1})` }], 800);
@@ -1148,6 +1149,46 @@
     empilharX(); UI.xis.comanda.hidden = true; soltarPedido("xis"); precificar("xis");
     dizer("Toque nos ingredientes para empilhar", null, null, "xis");
   }
+
+  /* ---- Celular: ingredientes em abas por grupo (no computador as abas ficam escondidas e tudo aparece) ---- */
+  const ABAS = {
+    lanche: [["Carnes", ["carne", "frango", "bacon", "ovo"]], ["Queijos", ["cheddar", "prato"]],
+      ["Vegetais", ["caramelizada", "aneis", "cebola-roxa", "picles", "jalapeno", "tomate-fatia", "alface"]],
+      ["Molhos", ["molho", "barbecue", "mostarda", "verde", "sriracha"]]],
+    xis: [["Carnes", ["carne", "frango", "coracao", "calabresa", "bacon-cubos", "frango-cubos", "bacon"]],
+      ["Queijos e ovo", ["presunto", "queijo", "prato", "ovo"]],
+      ["Vegetais", ["cebola-roxa", "alface", "tomate-pic", "milho", "ervilha", "caramelizada", "aneis"]],
+      ["Molhos", ["molho", "barbecue", "mostarda", "maionese", "ketchup"]]],
+  };
+  function montarAbas(cont, camadas, grupos) {
+    const ids = camadas.filter(c => !c.fixo).map(c => c.id), chips = [...cont.children];
+    if (!cont || chips.length !== ids.length) return;
+    const lista = grupos.map(([nome, m]) => ({ nome, ids: m })).filter(g => g.ids.some(id => ids.includes(id)));
+    const solto = ids.filter(id => !lista.some(g => g.ids.includes(id)));
+    if (solto.length) lista.push({ nome: "Outros", ids: solto });
+    chips.forEach((el, i) => { el.dataset.grupo = lista.findIndex(g => g.ids.includes(ids[i])); });
+    const barra = document.createElement("div"); barra.className = "ing-abas"; barra.setAttribute("role", "tablist");
+    const botoes = lista.map((g, k) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "ing-aba"; b.setAttribute("role", "tab");
+      b.innerHTML = `${g.nome}<b hidden></b>`; b.addEventListener("click", () => abrir(k)); barra.appendChild(b); return b;
+    });
+    function abrir(k) {
+      botoes.forEach((b, j) => b.setAttribute("aria-selected", j === k));
+      chips.forEach(el => el.classList.toggle("fora", el.dataset.grupo !== String(k)));
+    }
+    function contar() {
+      botoes.forEach((b, k) => {
+        const n = chips.filter(el => el.dataset.grupo === String(k) && el.classList.contains("on")).length, t = $("b", b);
+        t.hidden = !n; t.textContent = n;
+      });
+    }
+    new MutationObserver(contar).observe(cont, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    cont.before(barra); abrir(0); contar();
+  }
+  setTimeout(() => {
+    montarAbas($("#ingLanche"), LANCHE.camadas, ABAS.lanche);
+    montarAbas($("#ingXis"), XIS.camadas, ABAS.xis);
+  }, 0);
   UI.xis.pedir.addEventListener("click", prensar);
   precificar("xis");
   dizer("Toque nos ingredientes para empilhar", null, null, "xis");
@@ -3591,7 +3632,7 @@
   medirQueijo();
   medir();
   empilhar();
-  addEventListener("resize", function () { medirQueijo(); empilhar(); });
+  addEventListener("resize", function () { medirQueijo(); empilhar(); try { medirX(); empilharX(); } catch (e) { } });
   /* Celular: girar a tela ou cruzar o breakpoint de 767px muda o tamanho da
      frigideira. Refaz o prato final (sem animação) e reposiciona o queijo. */
   let resizeMassaTimer;
@@ -3633,6 +3674,19 @@
     var idxAtivo = 0;
     var scrollando = false; /* flag para evitar loop scroll ↔ ativar */
 
+    /* ---- Celular: a altura do carrossel acompanha o slide visível (senão todos ficam do tamanho da Pizza) ---- */
+    var movel = window.matchMedia("(max-width: 767px)");
+    function ajustarAltura() {
+      var palco = document.getElementById(IDS[idxAtivo]);
+      if (!movel.matches || !palco) { demos.style.height = ""; return; }
+      demos.style.height = palco.offsetHeight + "px";
+    }
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(ajustarAltura);
+      IDS.forEach(function (id) { ro.observe(document.getElementById(id)); });
+    }
+    movel.addEventListener && movel.addEventListener("change", ajustarAltura);
+
     /* ---- Ativa aba + pontinho + re-mede canvas se necessário ---- */
     function ativar(idx, viaScroll) {
       if (idx === idxAtivo && viaScroll) return; /* nada mudou */
@@ -3651,6 +3705,7 @@
       if (IDS[idx] === "slidePizza") { try { medirQueijo(); } catch (e) { } }
       if (IDS[idx] === "slideLanche") { try { medir(); empilhar(); } catch (e) { } }
       if (IDS[idx] === "slideXis") { try { medirX(); empilharX(); } catch (e) { } }
+      ajustarAltura();
     }
 
     /* ---- Scroll programático para o slide de índice i ---- */

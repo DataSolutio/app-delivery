@@ -3168,3 +3168,30 @@ button {
 .xp-fechada { left: 1.63%; top: 8.53%; width: 97.2%; height: auto; opacity: 0; }
 #pilhaX { z-index: 2; }
 #pilhaX.prensado .camada { filter: brightness(.8) sepia(.4) saturate(1.3) contrast(1.05) drop-shadow(0 3px 3px rgba(30, 15, 50, .3)); }
+
+/* ---- Celular: Hamburger e Xis cabem na tela (abas de ingredientes + palco menor) ---- */
+.ing-abas { display: none; }
+@media (max-width: 767px) {
+  .demos--carrossel #slideLanche .ing-abas,
+  .demos--carrossel #slideXis .ing-abas { display: flex; gap: 6px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .ing-abas::-webkit-scrollbar { display: none; }
+  .ing-aba { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1.5px solid rgba(26, 15, 51, .16); background: #fff; color: #2a1850; font: 700 .8rem var(--font-body, inherit); cursor: pointer; }
+  .ing-aba[aria-selected="true"] { background: #1a0f33; border-color: #1a0f33; color: #fff; }
+  .ing-aba b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #6d28d9; color: #fff; font: 800 .68rem/18px var(--font-body, inherit); text-align: center; }
+  .demos--carrossel #slideLanche .ingredientes .chip.fora,
+  .demos--carrossel #slideXis .ingredientes .chip.fora { display: none; }
+  .demos--carrossel #slideLanche .lanche,
+  .demos--carrossel #slideXis .lanche { height: clamp(170px, 27vh, 240px) !important; margin-top: 4px !important; }
+  .demos--carrossel #slideLanche .ingredientes,
+  .demos--carrossel #slideXis .ingredientes { margin: 8px 0 10px !important; }
+  .demos--carrossel #slideXis .xis__prensa { left: 50%; right: auto; height: 100%; transform: translateX(-50%); }
+}
+
+@media (max-width: 767px) {
+  /* cada slide tem a altura do próprio conteúdo; o JS ajusta a altura do carrossel ao slide visível */
+  .demos--carrossel { align-items: flex-start !important; }
+  .demos--carrossel > #slideLanche, .demos--carrossel > #slideXis { min-height: 0 !important; }
+  .demos--carrossel #slideLanche .app, .demos--carrossel #slideXis .app { flex: 0 0 auto !important; }
+  .demos--carrossel #slideLanche .vista, .demos--carrossel #slideXis .vista { flex: 0 0 auto !important; }
+}
