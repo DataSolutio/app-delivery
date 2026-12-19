@@ -1207,6 +1207,22 @@
   });
   ingXis.before(caixaSaboresX);
   function marcarSaborX(ativo) { botoesSaboresX.forEach(b => b.setAttribute("aria-pressed", String(b === ativo))); }
+  /* "Xis Salada", "Xis Salada + bacon, sem ovo": rótulo do sabor, vai junto no pedido (a cozinha vê este nome) */
+  function rotuloSaborX() {
+    if (estado.xis.size === 0) return "";
+    const i = botoesSaboresX.findIndex(b => b.getAttribute("aria-pressed") === "true");
+    if (i < 1) return "";                                         /* "Do zero": sem sabor pronto */
+    const sb = XIS_SABORES[i - 1], base = new Set(sb.ings), mais = [], menos = [];
+    XIS.camadas.filter(c => !c.fixo).forEach(c => {
+      const atual = estado.xis.get(c.id) || 0, b = base.has(c.id) ? 1 : 0;
+      if (atual > b) mais.push(c.nome.toLowerCase() + (b ? " extra" : ""));
+      if (atual < b) menos.push(c.nome.toLowerCase());
+    });
+    let t = sb.nome;
+    if (mais.length) t += " + " + mais.join(", ");
+    if (menos.length) t += ", sem " + menos.join(", ");
+    return t.slice(0, 80);
+  }
   async function aplicarSaborX(sb, botao) {
     if (estado.prensa) return;                                  /* já na prensa ou pronto: use "Montar outro" */
     const meu = ++saborSeqX;
@@ -4294,7 +4310,7 @@
         ingredientes: so(MASSA.ingredientes, id => estado.massaPorcoes[id]),
         finalizacoes: so(FINALIZACOES, id => estado.massaPorcoes[id])
       };
-      if (app === "xis") return { tipo: "xis", camadas: so(XIS.camadas.filter(c => !c.fixo), id => estado.xis.get(id)) };
+      if (app === "xis") return { tipo: "xis", sabor: rotuloSaborX(), camadas: so(XIS.camadas.filter(c => !c.fixo), id => estado.xis.get(id)) };
       return { tipo: "lanche", pao: estado.pao, camadas: so(LANCHE.camadas.filter(c => !c.fixo), id => estado.lanche.get(id)) };
     }
 

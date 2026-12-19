@@ -138,6 +138,14 @@ Deno.serve(async (req) => {
           descricao: `${tipoMassa.nome} ao ${molho.nome.toLowerCase()}${extras.length ? ": " + extras.join(", ") : ""}`,
           config: { molho: i.molho, tipo_massa: i.tipo_massa, ingredientes: ing.limpo, finalizacoes: fin.limpo } };
       }
+      if (i?.tipo === "xis") {
+  const base = unico("xis.base", "base", "Xis");
+  const cam = somaQtds("xis.ingrediente", i.camadas, "Ingredientes");
+  const sabor = texto(i.sabor, 80);
+  return { tipo: "xis", preco: base.preco + cam.soma,
+    descricao: `Xis prensado${sabor ? " · " + sabor : ""}: ${cam.nomes.length ? cam.nomes.join(", ") : "só o pão"}`,
+    config: { camadas: cam.limpo, ...(sabor ? { sabor } : {}) } };
+      }
       throw new ErroDeNegocio("Tipo de item inválido.");
     });
 

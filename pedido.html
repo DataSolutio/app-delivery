@@ -531,6 +531,16 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <!-- Slug do restaurante vindo da URL /r/<slug>. Sem isto, os pedidos iam para o restaurante "demo" do config.js. -->
+  <script>
+    (function () {
+      var m = location.pathname.match(/^\/r\/([^\/]+)/), s = "";
+      try { s = m ? decodeURIComponent(m[1]).trim().toLowerCase() : ""; } catch (e) { s = ""; }
+      if (/^[a-z0-9][a-z0-9-]{1,59}$/.test(s)) {
+        window.PEDEAI_CONFIG = Object.assign({}, window.PEDEAI_CONFIG, { restaurante: s });
+      }
+    })();
+  </script>
   <script src="cardapio.js"></script> <!-- busca o cardápio do banco e então carrega o app.js -->
 </body>
 

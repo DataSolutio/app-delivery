@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/r/:slug", "destination": "/pedido.html" }
+    { "source": "/r/:slug([a-z0-9-]+)", "destination": "/pedido.html" },
+    { "source": "/r/:path+", "destination": "/:path+" }
   ]
 }
