@@ -3195,3 +3195,14 @@ button {
   .demos--carrossel #slideLanche .app, .demos--carrossel #slideXis .app { flex: 0 0 auto !important; }
   .demos--carrossel #slideLanche .vista, .demos--carrossel #slideXis .vista { flex: 0 0 auto !important; }
 }
+
+/* ---- Xis: fileira de sabores prontos ---- */
+.sabores-xis { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.sabores-xis button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid rgba(26, 15, 51, .16); background: #fff; color: #2a1850;
+  font: 700 .78rem var(--font-body, inherit); white-space: nowrap; cursor: pointer; }
+.sabores-xis button[aria-pressed="true"] { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+@media (min-width: 768px) { .demos--carrossel #slideXis .sabores-xis { grid-column: 2 !important; grid-row: 3 !important; } }
+@media (max-width: 767px) {
+  .sabores-xis { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 0; }
+  .sabores-xis::-webkit-scrollbar { display: none; }
+}

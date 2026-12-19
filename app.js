@@ -1139,7 +1139,7 @@
     dizer("Saiu da prensa.", montarOutroX, "Montar outro", "xis");
   }
   function montarOutroX() {
-    estado.prensa = null;
+    estado.prensa = null; saborSeqX++; marcarSaborX(botoesSaboresX[0]);
     if (estado.animX) { estado.animX.cancel(); estado.animX = null; }
     $("#appXis").classList.remove("pronto", "chapando");
     prensaX.hidden = true; pilhaX.classList.remove("prensado");
@@ -1189,6 +1189,45 @@
     montarAbas($("#ingLanche"), LANCHE.camadas, ABAS.lanche);
     montarAbas($("#ingXis"), XIS.camadas, ABAS.xis);
   }, 0);
+
+  /* ---- Sabores prontos do Xis: tocar num sabor troca os ingredientes da chapa pelos dele ---- */
+  const XIS_SABORES = [
+    { nome: "Xis Salada", ings: ["maionese", "ketchup", "mostarda", "tomate-pic", "alface", "milho", "ervilha", "carne", "presunto", "queijo", "ovo"] },
+    { nome: "Xis Frango", ings: ["maionese", "ketchup", "mostarda", "tomate-pic", "alface", "milho", "ervilha", "frango", "presunto", "queijo", "ovo"] },
+    { nome: "Xis Calabresa", ings: ["maionese", "ketchup", "mostarda", "tomate-pic", "alface", "milho", "ervilha", "calabresa", "presunto", "queijo", "ovo"] },
+    { nome: "Xis Coração", ings: ["maionese", "ketchup", "mostarda", "tomate-pic", "milho", "ervilha", "coracao", "presunto", "queijo", "ovo"] },
+    { nome: "Xis Bacon", ings: ["maionese", "ketchup", "mostarda", "tomate-pic", "alface", "milho", "ervilha", "bacon", "presunto", "queijo", "ovo"] },
+  ];
+  let saborSeqX = 0;
+  const caixaSaboresX = document.createElement("div");
+  caixaSaboresX.className = "sabores-xis"; caixaSaboresX.id = "saboresXis"; caixaSaboresX.setAttribute("role", "group"); caixaSaboresX.setAttribute("aria-label", "Sabores de Xis");
+  const botoesSaboresX = [["Do zero", null], ...XIS_SABORES.map(x => [x.nome, x])].map(([nome, sb]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = nome; b.setAttribute("aria-pressed", String(!sb));
+    b.addEventListener("click", () => aplicarSaborX(sb, b)); caixaSaboresX.appendChild(b); return b;
+  });
+  ingXis.before(caixaSaboresX);
+  function marcarSaborX(ativo) { botoesSaboresX.forEach(b => b.setAttribute("aria-pressed", String(b === ativo))); }
+  async function aplicarSaborX(sb, botao) {
+    if (estado.prensa) return;                                  /* já na prensa ou pronto: use "Montar outro" */
+    const meu = ++saborSeqX;
+    marcarSaborX(botao);
+    await entregasX;                                            /* deixa terminar o ingrediente que está a caminho */
+    if (meu !== saborSeqX) return;
+    estado.xis = new Map(); naPilhaX.clear(); camadaElX = {}; pilhaX.innerHTML = "";
+    XIS.camadas.filter(c => !c.fixo).forEach(c => marcar(c, 0));
+    empilharX(); precificar("xis"); soltarPedido("xis");
+    if (!sb) { dizer("Toque nos ingredientes para empilhar", null, null, "xis"); return; }
+    dizer(sb.nome, null, null, "xis");
+    const ordem = ["molho", "barbecue", "mostarda", "maionese", "ketchup", ...XORDEM];
+    const itens = sb.ings.map(id => XIS.camadas.find(c => c.id === id)).filter(Boolean).sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id));
+    for (const it of itens) {
+      if (meu !== saborSeqX || estado.prensa) return;
+      estado.xis.set(it.id, 1); marcar(it, 1); precificar("xis", it.preco); soltarPedido("xis");
+      entregasX = entregasX.then(() => entregar1X(it));
+      await entregasX;
+    }
+    if (meu === saborSeqX) dizer(sb.nome + " pronto", null, null, "xis");
+  }
   UI.xis.pedir.addEventListener("click", prensar);
   precificar("xis");
   dizer("Toque nos ingredientes para empilhar", null, null, "xis");
