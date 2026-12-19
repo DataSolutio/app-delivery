@@ -118,7 +118,7 @@
 
   /* ---------------- categorias que o restaurante vende ---------------- */
   function aplicarCategorias(cats) {
-    var ordem = [["pizza", "slidePizza"], ["massa", "slideMassa"], ["hamburguer", "slideLanche"]];
+    var ordem = [["pizza", "slidePizza"], ["massa", "slideMassa"], ["hamburguer", "slideLanche"], ["xis", "slideXis"]];
     var tabs = document.querySelectorAll("#carrosselNav .carrossel-tab"), dots = document.querySelectorAll("#carrosselDots .carrossel-dot");
     var visiveis = 0, primeiro = -1;
     ordem.forEach(function (par, i) {
