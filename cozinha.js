@@ -1177,7 +1177,7 @@
       $("#loginBtn").disabled = true; $("#loginBtn").textContent = "Entrando…";
       const { data, error } = await sb.auth.signInWithPassword({ email: $("#loginEmail").value.trim(), password: $("#loginSenha").value });
       if (error || !data.user) { mostrarLogin("E-mail ou senha incorretos."); return; }
-      entrar(data.user);
+      try { await entrar(data.user); } catch (err) { console.error(err); if ($("#painel").hidden) mostrarLogin("Não foi possível abrir o painel. Tente novamente."); }
     });
     $("#sair").addEventListener("click", async function () {
       if (canal) sb.removeChannel(canal);
@@ -1186,8 +1186,15 @@
     });
     document.addEventListener("visibilitychange", function () { if (!document.hidden && restId) carregar(); });
     setInterval(function () { if (restId && !document.hidden) carregar(); }, 60000); /* rede de segurança do Realtime */
-    const { data } = await sb.auth.getSession();
-    if (data.session) entrar(data.session.user); else mostrarLogin("");
+    /* Se algo falhar ao conectar (rede, sessão vencida, projeto pausado), nunca deixa a tela em branco: mostra o login */
+    const semTela = () => $("#painel").hidden && $("#assistente").hidden && $("#login").hidden;
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data.session) await entrar(data.session.user); else mostrarLogin("");
+    } catch (e) {
+      console.error("Painel: falha ao iniciar", e);
+      if (semTela()) mostrarLogin("Não foi possível conectar agora. Verifique a internet e entre novamente.");
+    }
   }
   iniciar();
 })();
