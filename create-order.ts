@@ -113,11 +113,34 @@ Deno.serve(async (req) => {
     const itens = (b.itens as any[]).map((i) => {
       if (i?.tipo === "pizza") {
         const tam = unico("pizza.tamanho", i.tamanho, "Tamanho");
-        const ing = somaQtds("pizza.ingrediente", i.ingredientes, "Ingredientes");
         const sabor = texto(i.sabor, 80);   // só um rótulo para a cozinha: não influencia o preço
-        return { tipo: "pizza", preco: tam.preco + ing.soma,
-          descricao: `Pizza ${i.tamanho}${sabor ? " · " + sabor : ""}: ${ing.nomes.length ? ing.nomes.join(", ") : "só molho"}`,
-          config: { tamanho: i.tamanho, ingredientes: ing.limpo, ...(sabor ? { sabor } : {}) } };
+        // Borda: lista de ids (até 2) do grupo pizza.borda
+        const bordaIds: string[] = Array.isArray(i.borda) ? i.borda : [];
+        exige(bordaIds.length <= 2, "Escolha no máximo 2 sabores de borda.");
+        exige(new Set(bordaIds).size === bordaIds.length, "Borda repetida.");
+        const bordas = bordaIds.map((id) => unico("pizza.borda", id, "Borda"));
+        const precoBorda = bordas.reduce((s, b) => s + b.preco, 0);
+        const nomesBorda = bordas.map((b) => b.nome.toLowerCase());
+
+        if (Array.isArray(i.setores) && i.setores.length > 0) {
+          // Pizza dividida (1/2, 1/3...): o front cobra o setor mais caro.
+          exige(i.setores.length >= 2 && i.setores.length <= 4, "Divisão de sabores inválida.");
+          const setores = (i.setores as any[]).map((s, n) => {
+            const ing = somaQtds("pizza.ingrediente", s?.ingredientes, "Ingredientes");
+            return { sabor: texto(s?.sabor, 60), ing, n };
+          });
+          const maisCaro = Math.max(...setores.map((s) => s.ing.soma));
+          const partes = setores.map((s) => `${s.sabor || "personalizado"} [${s.ing.nomes.length ? s.ing.nomes.join(", ") : "só molho"}]`);
+          return { tipo: "pizza", preco: tam.preco + maisCaro + precoBorda,
+            descricao: `Pizza ${i.tamanho}${sabor ? " · " + sabor : ""}: ${partes.join("; ")}${nomesBorda.length ? " · borda: " + nomesBorda.join(" + ") : ""}`,
+            config: { tamanho: i.tamanho, ...(sabor ? { sabor } : {}), ...(bordaIds.length ? { borda: bordaIds } : {}),
+              setores: setores.map((s) => ({ sabor: s.sabor, ingredientes: s.ing.limpo })) } };
+        }
+
+        const ing = somaQtds("pizza.ingrediente", i.ingredientes, "Ingredientes");
+        return { tipo: "pizza", preco: tam.preco + ing.soma + precoBorda,
+          descricao: `Pizza ${i.tamanho}${sabor ? " · " + sabor : ""}: ${ing.nomes.length ? ing.nomes.join(", ") : "só molho"}${nomesBorda.length ? " · borda: " + nomesBorda.join(" + ") : ""}`,
+          config: { tamanho: i.tamanho, ingredientes: ing.limpo, ...(sabor ? { sabor } : {}), ...(bordaIds.length ? { borda: bordaIds } : {}) } };
       }
       if (i?.tipo === "lanche") {
         const base = unico("lanche.base", "base", "Lanche");
@@ -139,12 +162,12 @@ Deno.serve(async (req) => {
           config: { molho: i.molho, tipo_massa: i.tipo_massa, ingredientes: ing.limpo, finalizacoes: fin.limpo } };
       }
       if (i?.tipo === "xis") {
-  const base = unico("xis.base", "base", "Xis");
-  const cam = somaQtds("xis.ingrediente", i.camadas, "Ingredientes");
-  const sabor = texto(i.sabor, 80);
-  return { tipo: "xis", preco: base.preco + cam.soma,
-    descricao: `Xis prensado${sabor ? " · " + sabor : ""}: ${cam.nomes.length ? cam.nomes.join(", ") : "só o pão"}`,
-    config: { camadas: cam.limpo, ...(sabor ? { sabor } : {}) } };
+        const base = unico("xis.base", "base", "Xis");
+        const cam = somaQtds("xis.ingrediente", i.camadas, "Ingredientes");
+        const sabor = texto(i.sabor, 80);
+        return { tipo: "xis", preco: base.preco + cam.soma,
+          descricao: `${sabor || "Xis prensado"}: ${cam.nomes.length ? cam.nomes.join(", ") : "só o pão"}`,
+          config: { camadas: cam.limpo, ...(sabor ? { sabor } : {}) } };
       }
       throw new ErroDeNegocio("Tipo de item inválido.");
     });

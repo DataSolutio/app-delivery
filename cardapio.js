@@ -116,6 +116,12 @@
     document.title = r.nome + " · Faça seu pedido";
   }
 
+  /* nome do restaurante no cabeçalho de cada card (Pizza, Massas, Hamburger, Xis) */
+  function aplicarNomeNosCards(r) {
+    if (!r.nome) return;
+    Array.prototype.slice.call(document.querySelectorAll(".app__casa")).forEach(function (e) { e.textContent = r.nome; });
+  }
+
   /* ---------------- categorias que o restaurante vende ---------------- */
   function aplicarCategorias(cats) {
     var ordem = [["pizza", "slidePizza"], ["massa", "slideMassa"], ["hamburguer", "slideLanche"], ["xis", "slideXis"]];
@@ -123,7 +129,11 @@
     var visiveis = 0, primeiro = -1;
     ordem.forEach(function (par, i) {
       var ok = cats.indexOf(par[0]) >= 0, slide = document.getElementById(par[1]);
-      [slide, tabs[i], dots[i]].forEach(function (e) { if (e) e.style.display = ok ? "" : "none"; });
+      [slide, tabs[i], dots[i]].forEach(function (e) {
+        if (!e) return;
+        /* "important" é necessário: o style.css força display:flex !important nos slides do carrossel */
+        if (ok) e.style.removeProperty("display"); else e.style.setProperty("display", "none", "important");
+      });
       if (ok) { visiveis++; if (primeiro < 0) primeiro = i; }
     });
     tabs.forEach(function (t, i) { t.classList.toggle("carrossel-tab--active", i === primeiro); t.setAttribute("aria-selected", i === primeiro ? "true" : "false"); });
@@ -153,6 +163,7 @@
     window.PEDEAI_RESTAURANTE = r;
     aplicarTema(r.cor_principal, r.cor_destaque);
     aplicarMarca(r);
+    aplicarNomeNosCards(r);
     if (Array.isArray(r.categorias) && r.categorias.length) aplicarCategorias(r.categorias);
     if (Array.isArray(r.pagamentos) && r.pagamentos.length) aplicarPagamentos(r.pagamentos);
   }
