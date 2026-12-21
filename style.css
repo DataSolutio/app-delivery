@@ -3190,6 +3190,14 @@ button {
   .demos--carrossel #slideXis .xis__prensa { left: 50%; right: auto; height: 100%; transform: translateX(-50%); }
 }
 
+/* Pizza no celular: as 5 abas (Queijos, Carnes, Legumes, Extras, Borda) rolam para o lado, como a fileira de sabores */
+@media (max-width: 767px) {
+  .demos--carrossel #slidePizza .ing-abas { gap: 6px; margin: 10px 0 2px; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .demos--carrossel #slidePizza .ing-abas::-webkit-scrollbar { display: none; }
+  .demos--carrossel #slidePizza .ing-aba { flex: 0 0 auto; min-height: 44px; padding: 0 14px; white-space: nowrap; }
+}
+
 @media (max-width: 767px) {
   /* cada slide tem a altura do próprio conteúdo; o JS ajusta a altura do carrossel ao slide visível */
   .demos--carrossel { align-items: flex-start !important; }

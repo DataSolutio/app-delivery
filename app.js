@@ -1919,6 +1919,11 @@
     });
     const pn = $("#bordaPanel");
     if (pn) pn.style.display = abaPizza === "borda" ? "" : "none";
+    /* celular: as abas rolam para o lado; deixa a aba escolhida visível (a Borda é a última) */
+    const nav = $("#ingAbas"), at = nav && nav.querySelector(".ing-aba--ativa");
+    if (at && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: nav.scrollLeft + at.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - at.offsetWidth) / 2, behavior: "smooth" });
+    }
   }
   function montarAbasPizza() {
     const nav = $("#ingAbas");
