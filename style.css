@@ -3216,3 +3216,11 @@ button {
   .sabores-xis { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 0; }
   .sabores-xis::-webkit-scrollbar { display: none; }
 }
+
+/* ---- Xis: foto do sabor depois da prensa (zoom no card e depois assentada no palco) ---- */
+.xis__foto { position: absolute; z-index: 3; max-width: none; pointer-events: none; border-radius: 16px; filter: drop-shadow(0 8px 10px rgba(30, 15, 50, .35)); }
+.xis__reveal { position: absolute; inset: 0; z-index: 30; border-radius: inherit; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(ellipse at 50% 38%, rgba(26, 15, 51, .6), rgba(26, 15, 51, .9)); }
+.xis__reveal img { position: absolute; max-width: none; border-radius: 22px; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .45)); will-change: transform; }
+.xis__reveal p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; color: #fff; font: 800 1.2rem var(--font-body, inherit); text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.xis__reveal small { display: block; margin-top: 4px; font: 600 .72rem var(--font-body, inherit); opacity: .8; }

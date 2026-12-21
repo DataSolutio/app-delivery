@@ -1089,6 +1089,93 @@
     marcar(c, estado.xis.get(c.id) || 0);
   });
 
+  /* ---- Foto do sabor: ao abrir a prensa, a foto do Xis pronto dá zoom e depois assenta no palco ----
+     Arquivos em imagens/Xis/: Xis_Salada, Xis_Frango, Xis_Calabresa, Xis_Coracao, Xis_Bacon (.webp, .png ou .jpg).
+     Se a foto não existir, a animação segue como antes. */
+  const FOTO_XIS = { salada: "Xis_Salada", frango: "Xis_Frango", calabresa: "Xis_Calabresa", coracao: "Xis_Coracao", bacon: "Xis_Bacon" };
+  const FOTO_EXT = ["webp", "png", "jpg", "jpeg"];
+  const FOTO_SO_SE_IGUAL = true;   /* true: só mostra a foto se o Xis está exatamente como o sabor pronto (sem extras nem retiradas) */
+  const fotosX = new Map();
+  let fotoPalcoX = null, fotoRevelaX = null;
+  const semAcentoX = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  function saborXParaFoto() {
+    if (estado.xis.size === 0) return null;
+    const i = botoesSaboresX.findIndex(b => b.getAttribute("aria-pressed") === "true");
+    if (i < 1) return null;                                        /* "Do zero": sem foto */
+    const sb = XIS_SABORES[i - 1];
+    if (FOTO_SO_SE_IGUAL) {
+      const base = new Set(sb.ings);
+      const igual = XIS.camadas.filter(c => !c.fixo).every(c => (estado.xis.get(c.id) || 0) === (base.has(c.id) ? 1 : 0));
+      if (!igual) return null;
+    }
+    return sb;
+  }
+  function carregarFotoX(sb) {
+    const arq = FOTO_XIS[semAcentoX(sb.nome.replace(/^xis\s+/i, ""))];
+    if (!arq) return Promise.resolve(null);
+    if (fotosX.has(arq)) return fotosX.get(arq);
+    const tenta = i => i >= FOTO_EXT.length ? Promise.resolve(null) : new Promise(res => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(tenta(i + 1));
+      im.src = `imagens/Xis/${arq}.${FOTO_EXT[i]}`;
+    });
+    const p = tenta(0);
+    fotosX.set(arq, p);
+    return p;
+  }
+  function limparFotoX() {
+    [fotoPalcoX, fotoRevelaX].forEach(e => e && e.remove());
+    fotoPalcoX = fotoRevelaX = null;
+    prensaX.getAnimations().forEach(an => an.cancel());
+    pilhaX.style.transition = "";
+  }
+  async function revelarFotoX(foto, { W, esc }) {
+    const { im, sb } = foto, ar = (im.naturalWidth / im.naturalHeight) || 1.3;
+    const Xw = xis.clientWidth, Xh = xis.clientHeight;
+    /* foto final, assentada no palco (substitui o Xis achatado) */
+    const fit = Math.min(Xw * 0.98, Xh * ar * 0.98);
+    const el = fotoPalcoX = document.createElement("img");
+    el.className = "xis__foto"; el.src = im.src; el.alt = sb.nome;
+    el.style.cssText = `width:${fit}px;height:${fit / ar}px;left:${(Xw - fit) / 2}px;top:${(Xh - fit / ar) / 2}px;opacity:0;transition:opacity .4s`;
+    xis.appendChild(el);
+    const assentar = () => {
+      pilhaX.style.transition = "opacity .3s"; pilhaX.style.opacity = 0;
+      el.style.opacity = 1;
+      prensaX.getAnimations().forEach(an => an.cancel());
+      if (!calmo) prensaX.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }); else prensaX.style.opacity = 0;
+    };
+    if (calmo) { assentar(); return; }
+
+    /* zoom: a foto sai da grelha da prensa e cresce no centro do card, com o fundo escurecido */
+    const appEl = $("#appXis"), A = appEl.getBoundingClientRect(), S = xis.getBoundingClientRect();
+    const fw = Math.min(A.width * 0.92, 440, innerHeight * 0.5 * ar), fh = fw / ar;
+    const left = (A.width - fw) / 2;
+    const top = Math.max(10, Math.min(S.top - A.top + Xh / 2 - fh / 2, A.height - fh - 70));
+    const ov = fotoRevelaX = document.createElement("div");
+    ov.className = "xis__reveal";
+    ov.innerHTML = `<img alt=""><p></p>`;
+    const ri = ov.querySelector("img"), nm = ov.querySelector("p");
+    ri.src = im.src; ri.style.cssText = `width:${fw}px;height:${fh}px;left:${left}px;top:${top}px`;
+    nm.style.top = (top + fh + 14) + "px";
+    nm.textContent = sb.nome;
+    const dica = document.createElement("small"); dica.textContent = tx("Toque para continuar"); nm.appendChild(dica);
+    let pular; const tocou = new Promise(r => pular = r);
+    ov.onclick = () => pular();
+    appEl.appendChild(ov);
+    const gx = S.left - A.left + Xw / 2 + FECHADA.dx * W, gy = S.top - A.top + Xh + FECHADA.dy * W - 0.03 * W;
+    const ini = `translate(${gx - (left + fw / 2)}px, ${gy - (top + fh / 2)}px) scale(${Math.max(.05, esc * FECHADA.k * W * 0.9 / fw)})`;
+    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
+    nm.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 700, fill: "both" });
+    vibrar([10, 30, 10]);
+    await ri.animate([{ transform: ini }, { transform: "translate(0px, 0px) scale(1)" }], { duration: 1100, easing: "cubic-bezier(.2,.9,.25,1)", fill: "forwards" }).finished.catch(() => { });
+    await Promise.race([tocou, new Promise(r => setTimeout(r, 2400))]);
+    assentar();
+    await ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).finished.catch(() => { });
+    ov.remove(); fotoRevelaX = null;
+  }
+
   /* ---- Prensa: o Xis vai para a chapa, a tampa desce, prensa, abre, e ele sai achatado e tostado ---- */
   const FECHADA = { dx: -0.225, dy: -0.34, k: 0.24 };   /* onde fica a grelha de baixo, em fração da largura do palco */
   async function prensar() {
@@ -1100,6 +1187,8 @@
     }
     if (estado.prensa === "pronto") { ui.pedir.animate([{ transform: "scale(1)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 260 }); return entregar("xis"); }
     estado.prensa = "prensando"; app.classList.add("chapando"); ui.comanda.hidden = true; ui.texto.textContent = "Na prensa";
+    const sbFoto = saborXParaFoto();                  /* já carrega a foto enquanto a prensa trabalha */
+    const fotoP = sbFoto ? carregarFotoX(sbFoto).then(im => im && { im, sb: sbFoto }) : Promise.resolve(null);
     await entregasX;                                  /* espera o último ingrediente cair */
     prensaX.hidden = false;
     const W = prensaX.clientWidth || xis.clientWidth, X = xis.clientWidth, ab = $(".xp-aberta", prensaX), fe = $(".xp-fechada", prensaX);
@@ -1133,13 +1222,16 @@
     if (calmo) pilhaX.style.transform = `${move} scale(${s1 * 1.06}, ${s1 * 0.6})`;
     ui.barra.getAnimations().forEach(a => a.cancel());
     await ESPERA(500);
+    const foto = await fotoP;
+    if (foto) await revelarFotoX(foto, { W, esc });
     estado.prensa = "pronto"; app.classList.remove("chapando"); app.classList.add("pronto");
     vibrar([10, 40, 10]);
     entregar("xis");
-    dizer("Saiu da prensa.", montarOutroX, "Montar outro", "xis");
+    dizer(foto ? `Seu ${foto.sb.nome} saiu da prensa.` : "Saiu da prensa.", montarOutroX, "Montar outro", "xis");
   }
   function montarOutroX() {
     estado.prensa = null; saborSeqX++; marcarSaborX(botoesSaboresX[0]);
+    limparFotoX();
     if (estado.animX) { estado.animX.cancel(); estado.animX = null; }
     $("#appXis").classList.remove("pronto", "chapando");
     prensaX.hidden = true; pilhaX.classList.remove("prensado");
