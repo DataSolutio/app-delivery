@@ -3170,7 +3170,9 @@ button {
 #pilhaX.prensado .camada { filter: brightness(.8) sepia(.4) saturate(1.3) contrast(1.05) drop-shadow(0 3px 3px rgba(30, 15, 50, .3)); }
 
 /* ---- Celular: Hamburger e Xis cabem na tela (abas de ingredientes + palco menor) ---- */
-.ing-abas { display: none; }
+/* Só Hamburger e Xis escondem as abas fora do celular. A Pizza precisa delas sempre (Queijos, Carnes, Legumes, Extras e Borda). */
+.demos--carrossel #slideLanche .ing-abas,
+.demos--carrossel #slideXis .ing-abas { display: none; }
 @media (max-width: 767px) {
   .demos--carrossel #slideLanche .ing-abas,
   .demos--carrossel #slideXis .ing-abas { display: flex; gap: 6px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
