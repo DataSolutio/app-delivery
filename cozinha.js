@@ -80,11 +80,134 @@
     return [e.rua + ", " + e.numero, e.bairro, e.complemento, e.cep ? "CEP " + e.cep : ""].filter(Boolean).join(" · ");
   }
 
+  /* ---------------------------------------------------------------- itens do pedido em blocos */
+  const nomes = new Map();   /* "grupo:ref_id" → nome do cardápio */
+  async function carregarNomes() {
+    if (DEMO) { DEMO_MENU.forEach(i => nomes.set(i.grupo + ":" + i.ref_id, i.nome)); return; }
+    const { data } = await sb.from("menu_items").select("grupo, ref_id, nome").eq("restaurant_id", restId);
+    (data || []).forEach(i => nomes.set(i.grupo + ":" + i.ref_id, i.nome));
+  }
+  const nomeDe = (grupo, id) => nomes.get(grupo + ":" + id) || String(id).replace(/-/g, " ");
+  const listaDe = (grupo, mapa) => Object.entries(mapa || {}).map(([id, q]) => nomeDe(grupo, id).toLowerCase() + (q > 1 ? " ×" + q : ""));
+  const TIPOS = { pizza: "Pizza", xis: "Xis", lanche: "Hambúrguer", massa: "Massa" };
+  const variasCategorias = () => categoriasRest().length > 1;
+
+  /* "Calabresa + bacon, sem cebola" → nome, extras e retiradas. Usa os campos mais/menos quando o pedido os tem. */
+  function lerSabor(rotulo, dados) {
+    const t = String(rotulo || "");
+    const i = t.search(/ \+ |, sem /);
+    const nome = (i < 0 ? t : t.slice(0, i)) || "Personalizada";
+    if (dados && (dados.mais || dados.menos)) return { nome: nome, mais: dados.mais || [], menos: dados.menos || [], cortado: false };
+    const resto = i < 0 ? "" : t.slice(i);
+    const j = resto.indexOf(", sem ");
+    const mais = resto.startsWith(" + ") ? resto.slice(3, j < 0 ? undefined : j) : "";
+    const menos = j < 0 ? "" : resto.slice(j + 6);
+    const partes = x => x ? x.split(", ").filter(Boolean) : [];
+    return { nome: nome, mais: partes(mais), menos: partes(menos), cortado: t.length >= 60 };   /* o servidor corta o rótulo em 60 */
+  }
+
+  /* Transforma o item gravado em uma estrutura única, usada pelo cartão e pela comanda. null = sem config (mostra o texto) */
+  function estrutura(it) {
+    const c = it.config;
+    if (!c) return null;
+    const tipo = it.tipo || (c.tamanho ? "pizza" : c.pao ? "lanche" : c.molho ? "massa" : "xis");
+    const r = { tipo: tipo, qtd: it.qtd || 1, tamanho: "", titulo: "", partes: [], borda: "" };
+    if (tipo === "pizza") {
+      r.tamanho = c.tamanho;
+      const setores = c.setores || [{ sabor: c.sabor, ingredientes: c.ingredientes, mais: c.mais, menos: c.menos }];
+      r.titulo = setores.length > 1 ? setores.length + " sabores" : "1 sabor";
+      r.partes = setores.map(s => Object.assign(lerSabor(s.sabor, s), { ings: listaDe("pizza.ingrediente", s.ingredientes) }));
+      r.borda = (c.borda || []).map(id => nomeDe("pizza.borda", id)).join(" + ");
+    } else if (tipo === "xis") {
+      const s = lerSabor(c.sabor || "Xis prensado", c);
+      r.titulo = s.nome;
+      r.partes = [Object.assign(s, { nome: "", ings: listaDe("xis.ingrediente", c.camadas) })];
+    } else if (tipo === "lanche") {
+      r.titulo = nomeDe("lanche.pao", c.pao);
+      r.partes = [{ nome: "", mais: [], menos: [], ings: listaDe("lanche.ingrediente", c.camadas) }];
+    } else if (tipo === "massa") {
+      r.titulo = nomeDe("massa.tipo", c.tipo_massa) + " ao " + nomeDe("massa.molho", c.molho).toLowerCase();
+      r.partes = [{ nome: "", mais: [], menos: [], ings: listaDe("massa.ingrediente", c.ingredientes)
+        .concat(listaDe("massa.finalizacao", c.finalizacoes).map(n => n + " (finalização)")) }];
+    } else return null;
+    return r;
+  }
+
+  /* fatias numeradas, na mesma posição do app do cliente: a 1ª começa no topo, sentido horário */
+  function desenhoFatias(k) {
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    const add = (tag, attrs) => { const n = document.createElementNS(NS, tag); Object.keys(attrs).forEach(a => n.setAttribute(a, attrs[a])); svg.appendChild(n); return n; };
+    svg.setAttribute("viewBox", "-32 -32 64 64"); svg.setAttribute("class", "fatias"); svg.setAttribute("aria-hidden", "true");
+    add("circle", { r: 30 });
+    for (let i = 0; i < k; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / k, m = a + Math.PI / k;
+      add("line", { x1: 0, y1: 0, x2: 30 * Math.cos(a), y2: 30 * Math.sin(a) });
+      add("text", { x: 16 * Math.cos(m), y: 16 * Math.sin(m) }).textContent = String(i + 1);
+    }
+    return svg;
+  }
+
+  function blocoItem(it, compacto) {
+    const e = estrutura(it);
+    const li = el("li", "pedido-item");
+    if (!e) { li.textContent = it.descricao + (it.qtd > 1 ? " ×" + it.qtd : ""); return li; }
+    li.classList.add("cat-" + e.tipo);
+    const cab = el("div", "pedido-item__cab");
+    if (e.qtd > 1) cab.appendChild(el("span", "pedido-item__tam", e.qtd + "×"));
+    if (e.tamanho) cab.appendChild(el("span", "pedido-item__tam", e.tamanho));
+    const tit = el("div", "pedido-item__tit");
+    tit.appendChild(el("span", "pedido-item__tipo", TIPOS[e.tipo]));
+    tit.appendChild(el("strong", null, e.titulo));
+    cab.appendChild(tit);
+    if (!compacto && e.partes.length > 1) cab.appendChild(desenhoFatias(e.partes.length));
+    li.appendChild(cab);
+    if (compacto) {
+      if (e.tipo === "pizza") li.appendChild(el("div", "parte__ings", e.partes.map(p => p.nome).join(" · ")));
+      return li;
+    }
+    e.partes.forEach(function (p, i) {
+      const linha = el("div", "parte");
+      if (e.partes.length > 1) linha.appendChild(el("span", "parte__num", String(i + 1)));
+      const corpo = el("div");
+      if (p.nome) corpo.appendChild(el("div", "parte__nome", p.nome));
+      p.menos.forEach(x => corpo.appendChild(el("span", "mod mod--sem", "Sem " + x)));
+      p.mais.forEach(x => corpo.appendChild(el("span", "mod mod--mais", "+ " + x)));
+      if (p.cortado) corpo.appendChild(el("span", "mod mod--sem", "Nome cortado: confira os ingredientes"));
+      if (e.tipo === "pizza") corpo.appendChild(el("div", "parte__ings", p.ings.join(", ") || "só molho"));
+      else {
+        const u = el("ul", "parte__lista");
+        (p.ings.length ? p.ings : ["só o pão"]).forEach(x => u.appendChild(el("li", null, x)));
+        corpo.appendChild(u);
+      }
+      linha.appendChild(corpo); li.appendChild(linha);
+    });
+    if (e.borda) li.appendChild(el("div", "borda-aviso", "Borda: " + e.borda));
+    return li;
+  }
+
+  const tiposDoPedido = o => [...new Set((o.order_items || []).map(it => (estrutura(it) || {}).tipo).filter(Boolean))];
+  function resumoPedido(o) {
+    const n = {};
+    (o.order_items || []).forEach(it => { const t = (estrutura(it) || {}).tipo || "item"; n[t] = (n[t] || 0) + (it.qtd || 1); });
+    const PL = { pizza: ["pizza", "pizzas"], xis: ["xis", "xis"], lanche: ["hambúrguer", "hambúrgueres"], massa: ["massa", "massas"], item: ["item", "itens"] };
+    const total = Object.values(n).reduce((a, b) => a + b, 0);
+    return total > 1 ? Object.entries(n).map(([t, q]) => q + " " + PL[t][q > 1 ? 1 : 0]).join(" · ") : "";
+  }
+
   function cartao(o) {
     const min = minutos(o);
     const c = el("article", "cartao cartao--" + o.status);
     if (novos.has(o.id)) c.classList.add("novo");
     if (["recebido", "em_preparo"].includes(o.status)) c.classList.add(min >= 25 ? "atraso" : min >= 15 ? "atencao" : "ok");
+
+    if (variasCategorias()) {
+      const tipos = tiposDoPedido(o);
+      if (tipos.length) {
+        const faixa = el("div", "cartao__faixa");
+        tipos.forEach(t => faixa.appendChild(el("span", "cat-" + t, TIPOS[t])));
+        c.appendChild(faixa);
+      }
+    }
 
     const cab = el("div", "cartao__cab");
     cab.appendChild(el("strong", "cartao__num", num(o.numero)));
@@ -100,14 +223,20 @@
     c.appendChild(cli);
     if (o.tipo_entrega === "entrega") c.appendChild(linha("Entregar em", enderecoTexto(o.endereco)));
 
-    const ul = el("ul", "cartao__itens");
-    (o.order_items || []).forEach(function (it) {
-      ul.appendChild(el("li", null, it.descricao + (it.qtd > 1 ? " ×" + it.qtd : "")));
-    });
+    const compacto = ["pronto", "saiu_entrega"].includes(o.status);
+    const resumo = resumoPedido(o);
+    if (resumo) c.appendChild(el("p", "cartao__resumo", resumo));
+    const ul = el("ul", "cartao__itens" + (variasCategorias() ? " cartao__itens--cores" : ""));
+    (o.order_items || []).forEach(it => ul.appendChild(blocoItem(it, compacto)));
     c.appendChild(ul);
     c.appendChild(linha("Pagamento", pagamentoTexto(o) + " · " + reais(o.total), "cartao__pag"));
 
     const acoes = el("div", "cartao__acoes");
+    if (novos.has(o.id)) {
+      const v = el("button", "btn btn--visto", "Visto, parar alerta"); v.type = "button";
+      v.addEventListener("click", () => { novos.delete(o.id); render(); });
+      acoes.appendChild(v);
+    }
     const prox = proximo(o);
     if (prox) {
       const b = el("button", "btn btn--principal", prox.rotulo);
@@ -145,14 +274,8 @@
   }
   /* Atualiza os "há X min" e os alertas de atraso */
   setInterval(function () { if (!$("#painel").hidden) render(); }, 30000);
-  /* Pedido novo deixa de piscar quando a equipe interage com a tela */
-  /* (sem render(): recriar os botões durante o toque faria o clique se perder) */
-  document.addEventListener("pointerdown", function () {
-    if (!novos.size) return;
-    novos.clear();
-    document.querySelectorAll(".cartao.novo").forEach(c => c.classList.remove("novo"));
-    document.title = "PedeAÍ · Cozinha";
-  }, { passive: true });
+  /* O som repete enquanto houver pedido novo que ninguém marcou como visto */
+  setInterval(function () { if (novos.size && !$("#painel").hidden) alertaSonoro(); }, 20000);
 
 
   /* ---------------------------------------------------------------- loja e cardápio (edição pelo dono)
@@ -1056,7 +1179,20 @@
       o.cliente_nome, "Tel: " + o.cliente_telefone];
     if (o.tipo_entrega === "entrega") t.push(enderecoTexto(o.endereco));
     t.push(L);
-    (o.order_items || []).forEach(it => t.push("* " + it.descricao + (it.qtd > 1 ? " x" + it.qtd : ""), ""));
+    (o.order_items || []).forEach(function (it) {
+      const e = estrutura(it);
+      if (!e) { t.push("* " + it.descricao + (it.qtd > 1 ? " x" + it.qtd : ""), ""); return; }
+      t.push("* " + (e.qtd > 1 ? e.qtd + "x " : "") + TIPOS[e.tipo].toUpperCase() + (e.tamanho ? " " + e.tamanho : "") + " - " + e.titulo.toUpperCase());
+      e.partes.forEach(function (p, i) {
+        if (p.nome) t.push((e.partes.length > 1 ? (i + 1) + ") " : "  ") + p.nome.toUpperCase());
+        p.menos.forEach(x => t.push("   >> SEM " + x.toUpperCase()));
+        p.mais.forEach(x => t.push("   >> MAIS " + x.toUpperCase()));
+        if (p.cortado) t.push("   !! NOME CORTADO: CONFIRA OS INGREDIENTES");
+        t.push("   " + (p.ings.join(", ") || (e.tipo === "pizza" ? "só molho" : "só o pão")));
+      });
+      if (e.borda) t.push("  BORDA: " + e.borda.toUpperCase());
+      t.push("");
+    });
     t.push(L, "TOTAL: " + reais(o.total), "Pagamento: " + pagamentoTexto(o));
     $("#ticket").textContent = t.join("\n");
     document.body.classList.add("imprimindo");
@@ -1088,6 +1224,7 @@
     const antes = new Set(pedidos.keys());
     pedidos.clear();
     data.forEach(o => pedidos.set(o.id, o));
+    novos.forEach(id => { const o = pedidos.get(id); if (!o || o.status !== "recebido") novos.delete(id); });
     data.forEach(o => { if (!primeiraCarga && !antes.has(o.id)) marcarNovo(o.id); });
     primeiraCarga = false;
     render();
@@ -1097,6 +1234,7 @@
     if (p.eventType === "DELETE") return;
     const id = p.new.id;
     if (FINAIS.includes(p.new.status)) { pedidos.delete(id); novos.delete(id); render(); return; }
+    if (p.new.status !== "recebido") novos.delete(id);
     if (pedidos.has(id)) { Object.assign(pedidos.get(id), p.new); render(); return; }
     /* Pedido novo: o evento não traz os itens, então busca o pedido completo */
     const { data } = await sb.from("orders").select("*, order_items(*)").eq("id", id).single();
@@ -1129,6 +1267,7 @@
     }
     abrirPainel((rest && rest.nome) || (m.restaurants ? m.restaurants.nome : ""));
     await carregarLoja();
+    await carregarNomes();
     await carregar();
     if (canal) sb.removeChannel(canal);
     canal = sb.channel("cozinha-" + restId)
@@ -1152,12 +1291,15 @@
       id: "demo-" + n, numero: n, status: st, tipo_entrega: tipo, criado_em: new Date(agora - min * 60000).toISOString(),
       cliente_nome: nome, cliente_telefone: "(54) 99999-00" + (10 + n), pagamento: pag, total: itens.reduce((s, i) => s + i[1], 0) + (tipo === "entrega" ? 8.9 : 0),
       troco_para: null, endereco: tipo === "entrega" ? { rua: "Rua das Flores", numero: String(100 + n), bairro: "Centro", cep: "99470000", complemento: "" } : null,
-      order_items: itens.map(i => ({ descricao: i[0], qtd: 1 })), ...(extra || {})
+      order_items: itens.map(i => ({ descricao: i[0], qtd: 1, tipo: i[2] && i[2].tipo, config: i[2] && i[2].config })), ...(extra || {})
     });
-    [mk(1, 22, "em_preparo", "entrega", "Ana Souza", [["Pizza G: calabresa ×2, muçarela, cebola", 61.9]], "pix"),
-    mk(2, 9, "recebido", "retirada", "Carlos Lima", [["Espaguete ao bolonhesa: frango, cheddar (finalização)", 37], ["Lanche no brioche: carne ×2, bacon, cheddar", 48.9]], "dinheiro", { troco_para: 100 }),
-    mk(3, 3, "recebido", "entrega", "Marina Alves", [["Pizza M: pepperoni, azeitona, manjericão", 54.9]], "cartao"),
-    mk(4, 30, "pronto", "retirada", "João Pedro", [["Lanche no australiano: carne, prato, picles", 33.9]], "pix")
+    const P = (tamanho, setores, borda) => ({ tipo: "pizza", config: { tamanho: tamanho, setores: setores, borda: borda } });
+    const S = (sabor, ...ids) => ({ sabor: sabor, ingredientes: Object.fromEntries(ids.map(i => [i, 1])) });
+    [mk(1, 22, "em_preparo", "entrega", "Ana Souza", [["Pizza G", 61.9, P("G", [S("Calabresa, sem cebola", "mucarela", "calabresa"), S("Bacon + azeitona", "mucarela", "bacon", "azeitona")], ["catupiry"])]], "pix"),
+    mk(2, 9, "recebido", "retirada", "Carlos Lima", [["Espaguete ao bolonhesa", 37, { tipo: "massa", config: { tipo_massa: "espaguete", molho: "bolonhesa", ingredientes: { frango: 1 }, finalizacoes: { cheddar: 1 } } }],
+      ["Xis Salada", 32, { tipo: "xis", config: { sabor: "Xis Salada + bacon, sem ovo", camadas: { carne: 1, queijo: 1, alface: 1, tomate: 1, bacon: 1 } } }]], "dinheiro", { troco_para: 100 }),
+    mk(3, 3, "recebido", "entrega", "Marina Alves", [["Pizza GG", 88.9, P("GG", [S("Calabresa", "mucarela", "calabresa", "azeitona", "cebola", "oregano"), S("Portuguesa", "mucarela", "presunto", "azeitona", "cebola", "ovo", "oregano"), S("Marguerita", "mucarela", "manjericao", "oregano"), S("Napolitana", "mucarela", "parmesao", "tomate", "oregano")], ["cheddar", "catupiry"])]], "cartao"),
+    mk(4, 30, "pronto", "retirada", "João Pedro", [["Lanche no australiano", 33.9, { tipo: "lanche", config: { pao: "australiano", camadas: { carne: 1, picles: 1 } } }]], "pix")
     ].forEach(o => pedidos.set(o.id, o));
     let n = 5;
     setInterval(function () {
@@ -1170,7 +1312,7 @@
   /* ---------------------------------------------------------------- início */
   async function iniciar() {
     $("#sair").hidden = DEMO;
-    if (DEMO) { $("#modoDemo").hidden = false; $("#conexao").dataset.estado = "ok"; semearDemo(); rest = demoRest(); abrirPainel("Restaurante Demo"); carregarLoja(); render(); if (new URLSearchParams(location.search).has("assistente")) abrirAssistente(); return; }
+    if (DEMO) { $("#modoDemo").hidden = false; $("#conexao").dataset.estado = "ok"; semearDemo(); rest = demoRest(); abrirPainel("Restaurante Demo"); carregarLoja(); carregarNomes(); render(); if (new URLSearchParams(location.search).has("assistente")) abrirAssistente(); return; }
     sb = window.supabase.createClient(CFG.apiUrl, CFG.anonKey, { auth: { storageKey: "pedeai-equipe" } });
     $("#formLogin").addEventListener("submit", async function (e) {
       e.preventDefault();

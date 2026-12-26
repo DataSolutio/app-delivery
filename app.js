@@ -2033,6 +2033,15 @@
   }
 
   /* "Calabresa", "Calabresa + bacon, sem cebola": rótulo de UMA fatia, vai junto no pedido */
+  function mudancasSetor(i) {
+    const st = estado.setores[i], sb = saborDoSetor(i), mais = [], menos = [];
+    if (sb) PIZZA.ingredientes.forEach(x => {
+      const base = sb.ings[x.id] || 0, atual = st.porcoes[x.id] || 0;
+      if (atual > base) mais.push(nomeIng(x.id) + (base ? " extra" : ""));
+      if (atual < base) menos.push(nomeIng(x.id));
+    });
+    return { mais: mais, menos: menos };
+  }
   function rotuloSetor(i) {
     const st = estado.setores[i], sb = saborDoSetor(i);
     if (!sb) return "";
@@ -4399,9 +4408,9 @@
       const so = (lista, mapa) => { const o = {}; lista.forEach(i => { const n = mapa(i.id) || 0; if (n > 0) o[i.id] = n; }); return o; };
       if (app === "pizza" && estado.k > 1) return {
         tipo: "pizza", tamanho: estado.tam, sabor: rotuloSabor(), ...(bordaIds().length ? { borda: bordaIds() } : {}),
-        setores: estado.setores.map((st, i) => ({ sabor: rotuloSetor(i), ingredientes: so(PIZZA.ingredientes, id => st.porcoes[id]) }))
+        setores: estado.setores.map((st, i) => ({ sabor: rotuloSetor(i), ...mudancasSetor(i), ingredientes: so(PIZZA.ingredientes, id => st.porcoes[id]) }))
       };
-      if (app === "pizza") return { tipo: "pizza", tamanho: estado.tam, ingredientes: so(PIZZA.ingredientes, id => estado.porcoes[id]), sabor: rotuloSabor(), ...(bordaIds().length ? { borda: bordaIds() } : {}) };
+      if (app === "pizza") return { tipo: "pizza", tamanho: estado.tam, ingredientes: so(PIZZA.ingredientes, id => estado.porcoes[id]), sabor: rotuloSabor(), ...mudancasSetor(0), ...(bordaIds().length ? { borda: bordaIds() } : {}) };
       if (app === "massa") return {
         tipo: "massa", molho: estado.massaMolho, tipo_massa: estado.massaRecipiente,
         ingredientes: so(MASSA.ingredientes, id => estado.massaPorcoes[id]),
